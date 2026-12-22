@@ -4,16 +4,9 @@ import { pinoHttp } from 'pino-http';
 import { paginationQuerySchema } from '@star-night/shared';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createApp } from './app.js';
-import { createLogger } from './lib/logger.js';
+import { buildApp, logger, origin } from '../test/app.js';
 import { parseRequest } from './lib/parse-request.js';
 import { errorHandler } from './middleware/error-handler.js';
-
-const logger = createLogger('silent');
-const origin = 'http://localhost:23000';
-
-const buildApp = (checkDatabase: () => Promise<unknown> = async () => undefined) =>
-  createApp({ env: { NODE_ENV: 'test', WEB_ORIGINS: [origin] }, logger, checkDatabase });
 
 describe('health', () => {
   it('reports that the process is running', async () => {
@@ -28,8 +21,10 @@ describe('health', () => {
   });
 
   it('returns 503 without leaking the reason when the database is down', async () => {
-    const app = buildApp(async () => {
-      throw new Error('secret connection string');
+    const app = buildApp({
+      checkDatabase: async () => {
+        throw new Error('secret connection string');
+      },
     });
     const res = await request(app).get('/api/v1/health/ready').expect(503);
     expect(res.body).toEqual({ status: 'unavailable', database: 'down' });
@@ -75,14 +70,12 @@ describe('errors', () => {
 describe('request log', () => {
   it('leaves out query strings and cookies', async () => {
     const lines: string[] = [];
-    const app = createApp({
-      env: { NODE_ENV: 'test', WEB_ORIGINS: [origin] },
+    const app = buildApp({
       logger: pino({ level: 'info' }, { write: (line: string) => lines.push(line) }),
-      checkDatabase: async () => undefined,
     });
     await request(app)
       .get('/api/v1/nope?token=secret-token')
-      .set('Cookie', 'session=secret-cookie');
+      .set('Cookie', 'snc_access=secret-cookie');
 
     const log = lines.join('');
     expect(log).toContain('/api/v1/nope');

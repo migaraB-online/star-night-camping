@@ -31,6 +31,8 @@ Open http://localhost:23000/status to check that the website, API and database a
 
 The ports are high on purpose: Windows often reserves common ones such as 3000.
 
+To open the admin area, register on the website and then run `npm run make-owner -- you@example.com`.
+
 No Docker? Create your own Neon branch and put its URLs in `backend/.env`.
 
 ## Folder structure
@@ -43,16 +45,17 @@ No Docker? Create your own Neon branch and put its URLs in `backend/.env`.
 
 ## Commands
 
-| Command              | What it does                                       |
-| -------------------- | -------------------------------------------------- |
-| `npm run dev`        | Run the website and API, restarting on changes     |
-| `npm run lint`       | Check code quality                                 |
-| `npm run typecheck`  | Check types                                        |
-| `npm test`           | Run the tests                                      |
-| `npm run format`     | Format all files                                   |
-| `npm run build`      | Build for production                               |
-| `npm run db:migrate` | Create and apply a migration after a schema change |
-| `npm run db:studio`  | Browse the database                                |
+| Command                         | What it does                                       |
+| ------------------------------- | -------------------------------------------------- |
+| `npm run dev`                   | Run the website and API, restarting on changes     |
+| `npm run lint`                  | Check code quality                                 |
+| `npm run typecheck`             | Check types                                        |
+| `npm test`                      | Run the tests. The database must be running        |
+| `npm run format`                | Format all files                                   |
+| `npm run build`                 | Build for production                               |
+| `npm run db:migrate`            | Create and apply a migration after a schema change |
+| `npm run make-owner -- <email>` | Make an existing account an owner                  |
+| `npm run db:studio`             | Browse the database                                |
 
 ## Contributing
 

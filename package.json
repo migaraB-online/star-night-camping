@@ -21,6 +21,7 @@
     "test": "npm run build:shared && npm run test -w shared && npm run test -w backend",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "make-owner": "npm run make-owner -w backend --",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:generate": "npm run db:generate -w backend",

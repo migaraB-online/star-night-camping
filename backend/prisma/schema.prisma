@@ -22,8 +22,51 @@ model User {
   name            String
   phone           String?
   role            Role      @default(CUSTOMER)
+  /// To turn an account off, use disableAccount. It also ends the open sessions.
   isActive        Boolean   @default(true)
   emailVerifiedAt DateTime? @db.Timestamptz(3)
   createdAt       DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+  sessions        Session[]
+}
+
+/// One signed-in browser.
+model Session {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  userId     String         @db.Uuid
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Hash of the email and IP address it started from, to recognise that place later
+  addressKey String
+  expiresAt  DateTime       @db.Timestamptz(3)
+  revokedAt  DateTime?      @db.Timestamptz(3)
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+  tokens     SessionToken[]
+
+  @@index([userId])
+}
+
+/// A pair of tokens for a session. Each refresh adds a new pair. Old ones stay until the session
+/// is deleted, so a stolen one is noticed. Only hashes are stored.
+model SessionToken {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  sessionId       String    @db.Uuid
+  session         Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  accessHash      String
+  accessExpiresAt DateTime  @db.Timestamptz(3)
+  refreshHash     String
+  /// When the refresh token was replaced
+  usedAt          DateTime? @db.Timestamptz(3)
+
+  @@index([sessionId])
+}
+
+/// Counts recent sign-in attempts, to slow down password guessing.
+model SignInAttempt {
+  /// Hash of the email, or of the email and IP address
+  key         String    @id
+  count       Int
+  lastAt      DateTime  @db.Timestamptz(3)
+  lockedUntil DateTime? @db.Timestamptz(3)
+
+  @@index([lastAt])
 }
