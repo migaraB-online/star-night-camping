@@ -38,3 +38,7 @@ export const paginatedSchema = <T extends z.ZodType>(item: T) =>
     limit: z.number().int(),
     total: z.number().int(),
   });
+
+/** For routes that only need to say it worked. */
+export const okSchema = z.object({ ok: z.literal(true) });
+export type Ok = z.infer<typeof okSchema>;

@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
 import { createLogger } from './lib/logger.js';
+import { createMailer } from './lib/mailer.js';
 import { createPrisma } from './lib/prisma.js';
 
 const env = loadEnv();
@@ -11,6 +12,7 @@ const app = createApp({
   env,
   logger,
   db: prisma,
+  sendEmail: createMailer(env, logger),
   checkDatabase: () => prisma.$queryRaw`SELECT 1`,
 });
 

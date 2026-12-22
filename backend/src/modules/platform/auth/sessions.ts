@@ -28,10 +28,10 @@ export const toCurrentUser = (user: User): CurrentUser => ({
   emailVerified: user.emailVerifiedAt !== null,
 });
 
-const hash = (secret: string) => createHash('sha256').update(secret).digest('hex');
+export const hash = (secret: string) => createHash('sha256').update(secret).digest('hex');
 const matches = (secret: string, expected: string) =>
   timingSafeEqual(Buffer.from(hash(secret)), Buffer.from(expected));
-const newSecret = () => randomBytes(32).toString('base64url');
+export const newSecret = () => randomBytes(32).toString('base64url');
 
 /** A token is "<id of the token pair>.<secret>". */
 const parseToken = (token: unknown) => {
