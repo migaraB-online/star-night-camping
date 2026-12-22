@@ -14,6 +14,9 @@ export interface EmailLinkOptions {
   webUrl: string;
 }
 
+// No names in these emails: anyone can register with a stranger's address and type a message as
+// the name, and we would send it for them.
+
 // The token goes after "#", which browsers never send to a server, so it stays out of all logs.
 const link = (webUrl: string, page: string, token: string) => `${webUrl}/${page}#${token}`;
 
@@ -32,7 +35,7 @@ export async function sendVerifyEmail(
   await sendEmail({
     to: user.email,
     subject: 'Confirm your email',
-    text: `Hello ${user.name},
+    text: `Hello,
 
 Open this link to confirm your email for Star Night Camping:
 
@@ -68,7 +71,7 @@ export async function sendResetLink(
   await sendEmail({
     to: user.email,
     subject: 'Reset your password',
-    text: `Hello ${user.name},
+    text: `Hello,
 
 Open this link to choose a new password for Star Night Camping:
 
@@ -90,6 +93,9 @@ export async function resetPassword(
   await db.$transaction(async (tx) => {
     await claimLink(tx, token, 'RESET_PASSWORD', userId);
     const user = await tx.user.update({ where: { id: userId }, data: { passwordHash } });
+    if (!user.isActive) {
+      throw new AppError('FORBIDDEN', 'This account is disabled. Please contact us.');
+    }
     // The link came by email, so the address is theirs.
     await tx.user.updateMany({
       where: { id: userId, emailVerifiedAt: null },

@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp, db, origin, outbox } from '../../../../test/app.js';
+import { claimLink, createLinkToken } from './email-links.js';
+import { disableAccount } from './sessions.js';
 
 const app = buildApp();
 const oldPassword = 'Night-sky-42';
@@ -135,6 +137,25 @@ describe('reset password', () => {
     await reset(token).expect(400);
   });
 
+  it('accepts only one of two different links used at the same moment', async () => {
+    await register();
+    const { id } = await db.user.findUniqueOrThrow({ where: { email } });
+    for (let round = 0; round < 10; round++) {
+      await db.emailToken.deleteMany({ where: { userId: id } });
+      const tokens = [
+        await createLinkToken(db, id, 'RESET_PASSWORD'),
+        await createLinkToken(db, id, 'RESET_PASSWORD'),
+      ];
+      const results = await Promise.allSettled(
+        tokens.map((token) =>
+          db.$transaction((tx) => claimLink(tx, token ?? '', 'RESET_PASSWORD', id)),
+        ),
+      );
+      const failed = results.filter((result) => result.status === 'rejected');
+      expect(failed).toMatchObject([{ reason: { code: 'BAD_REQUEST' } }]);
+    }
+  });
+
   it('closes older links that were not used', async () => {
     await register();
     await forgot().expect(200);
@@ -197,6 +218,18 @@ describe('reset password', () => {
     await signIn(newPassword).expect(200);
   });
 
+  it('does not work after the account was disabled', async () => {
+    await register();
+    await forgot().expect(200);
+    const token = await resetToken();
+    const before = await db.user.findUniqueOrThrow({ where: { email } });
+    await db.$transaction((tx) => disableAccount(tx, before.id));
+    await reset(token).expect(403);
+    const after = await db.user.findUniqueOrThrow({ where: { email } });
+    expect(after.passwordHash).toBe(before.passwordHash);
+    expect(after.emailVerifiedAt).toBeNull();
+  });
+
   it('is not sent to a disabled account', async () => {
     await register();
     await db.user.update({ where: { email }, data: { isActive: false } });
@@ -212,6 +245,16 @@ describe('reset password', () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(emails('Reset your password')).toHaveLength(3);
   });
+});
+
+it('leaves the name out of emails, because a stranger may have typed it', async () => {
+  await register();
+  await forgot().expect(200);
+  await verifyToken();
+  await resetToken();
+  const sent = outbox.filter(({ to }) => to === email);
+  expect(sent).toHaveLength(2);
+  for (const { subject, text } of sent) expect(subject + text).not.toContain('Test Person');
 });
 
 it('saves only the hash of a link', async () => {
