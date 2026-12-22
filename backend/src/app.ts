@@ -1,0 +1,62 @@
+import { randomUUID } from 'node:crypto';
+import { API_PREFIX } from '@star-night/shared';
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import { pinoHttp } from 'pino-http';
+import type { Env } from './config/env.js';
+import type { Logger } from './lib/logger.js';
+import { errorHandler, notFound } from './middleware/error-handler.js';
+import { bookingRouter } from './modules/booking/routes.js';
+import { equipmentRouter } from './modules/equipment/routes.js';
+import { experiencesRouter } from './modules/experiences/routes.js';
+import { healthRouter } from './modules/health.js';
+import { platformRouter } from './modules/platform/routes.js';
+
+interface AppDependencies {
+  env: Pick<Env, 'NODE_ENV' | 'WEB_ORIGINS'>;
+  logger: Logger;
+  checkDatabase: () => Promise<unknown>;
+}
+
+/** Builds the app without starting it, so tests can use it directly. */
+export function createApp({ env, logger, checkDatabase }: AppDependencies) {
+  const app = express();
+
+  // In production one proxy sits in front of the app and sets the real client IP.
+  if (env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: (_req, res) => {
+        const id = randomUUID();
+        res.setHeader('X-Request-Id', id);
+        return id;
+      },
+      // No headers or query strings: they can hold cookies and password reset tokens.
+      serializers: {
+        req: (req: { id: string; method: string; url: string }) => ({
+          id: req.id,
+          method: req.method,
+          path: req.url.split('?')[0],
+        }),
+        res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
+      },
+      autoLogging: { ignore: (req) => req.url === `${API_PREFIX}/health` },
+    }),
+  );
+  app.use(helmet());
+  app.use(cors({ origin: env.WEB_ORIGINS, credentials: true }));
+  app.use(express.json({ limit: '100kb' }));
+
+  const api = express.Router();
+  api.use('/health', healthRouter(checkDatabase));
+  api.use(platformRouter, equipmentRouter, experiencesRouter, bookingRouter);
+  app.use(API_PREFIX, api);
+
+  app.use(notFound);
+  app.use(errorHandler);
+
+  return app;
+}

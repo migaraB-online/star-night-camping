@@ -1,0 +1,40 @@
+import type { Availability, BookableRef, BookableRequest, Quote } from '@star-night/shared';
+import type { Transaction } from '../lib/prisma.js';
+
+/**
+ * Implemented by the equipment and experiences modules.
+ * The booking module only uses this interface and never reads their tables.
+ *
+ * Run every query through `db`. While a booking is being made it is the open
+ * transaction, so the check and the save happen under the same lock.
+ */
+export interface BookableProvider {
+  checkAvailability(db: Transaction, request: BookableRequest): Promise<Availability>;
+  getQuote(db: Transaction, request: BookableRequest): Promise<Quote>;
+}
+
+type WithoutQty<T> = T extends unknown ? Omit<T, 'qty'> : never;
+
+/**
+ * Implemented by the booking module. Returns the quantity held by active
+ * bookings: those that overlap the given dates, or all of them for a sale.
+ * It counts one type at a time, so for gear add the rentals and the sales.
+ */
+export type GetReservedQuantity = (
+  db: Transaction,
+  request: WithoutQty<BookableRequest>,
+) => Promise<number>;
+
+/**
+ * Implemented by the equipment module. Lowers the stock count when gear is sold
+ * for good. The booking module calls it in the transaction that marks the sale
+ * as completed, and holds the `stockKey` lock so nobody counts the stock halfway.
+ */
+export type RemoveSoldStock = (db: Transaction, item: { id: string; qty: number }) => Promise<void>;
+
+/**
+ * What to lock before checking stock. Renting and buying use the same shelf,
+ * so both must take the same lock. Sort the keys before locking.
+ */
+export const stockKey = ({ type, id }: BookableRef) =>
+  `${type === 'EQUIPMENT_RENTAL' || type === 'EQUIPMENT_SALE' ? 'EQUIPMENT' : type}:${id}`;
