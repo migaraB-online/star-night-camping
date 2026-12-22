@@ -3,12 +3,13 @@ import Link from 'next/link';
 import { AccountMenu } from '@/components/layout/account-menu';
 import { Logo } from '@/components/layout/logo';
 import { MobileMenu } from '@/components/layout/mobile-menu';
+import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { mainNav } from '@/lib/site';
 
-/** `overlay` has no background of its own, for pages that start with a dark picture. */
+/** `overlay` has no background and follows the theme, for pages that start with a picture. */
 export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   return (
-    <header className={cn('dark text-foreground', !overlay && 'bg-background')}>
+    <header className={cn('text-foreground', !overlay && 'dark bg-background')}>
       <div className="wrap flex h-20 items-center gap-7">
         <Logo />
         <nav aria-label="Main" className="ml-auto hidden gap-7 lg:flex">
@@ -19,7 +20,10 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
           ))}
         </nav>
         <AccountMenu className="hidden lg:flex" />
-        <MobileMenu />
+        <div className="ml-auto flex items-center lg:ml-0">
+          <ThemeToggle />
+          <MobileMenu />
+        </div>
       </div>
     </header>
   );

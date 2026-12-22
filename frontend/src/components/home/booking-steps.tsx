@@ -13,7 +13,9 @@ const steps = [
 export function BookingSteps() {
   return (
     <section className="wrap py-[clamp(4rem,9vw,8.75rem)]">
-      <h2 className="poster text-[clamp(3.75rem,9vw,9.375rem)] text-primary">How booking works</h2>
+      <h2 className="poster text-[clamp(3.75rem,9vw,9.375rem)] text-primary dark:text-ice">
+        How booking works
+      </h2>
       <ol className="mt-[clamp(1.5rem,4vw,4rem)] grid gap-[clamp(1.5rem,4vw,4rem)] md:grid-cols-3">
         {steps.map(({ title, text }) => (
           <li key={title}>

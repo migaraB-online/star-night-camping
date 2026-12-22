@@ -22,7 +22,7 @@ export function MobileMenu() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="-mr-2.5 ml-auto lg:hidden">
+        <Button variant="ghost" size="icon" className="-mr-2.5 lg:hidden">
           <MenuIcon className="size-6" />
           <span className="sr-only">Menu</span>
         </Button>

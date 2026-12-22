@@ -1,16 +1,19 @@
-/* The track is taller than the screen. The scene stays in place while the track scrolls past,
-   and --progress goes from 0 to 1. See useDepth in night-hero.tsx. */
-.track,
+/* Light theme: a misty morning that scrolls away with the page.
+   Dark theme: the track is taller than the screen, so the scene stays in place while the track
+   scrolls past, and --progress goes from 0 to 1. See useDepth in night-hero.tsx. */
 .headerTrack {
-  --track-height: 260vh;
-  height: var(--track-height);
+  height: 100svh;
+}
+
+:global(.dark) .track,
+:global(.dark) .headerTrack {
+  height: 260vh;
 }
 
 .track {
   --progress: 0;
   position: relative;
   background: var(--color-night);
-  color: #fff;
 }
 
 /* Keeps the header on screen as long as the scene. */
@@ -33,6 +36,10 @@
   height: 100svh;
   min-height: 600px;
   overflow: hidden;
+  background: linear-gradient(var(--color-mist), #dfe6e8 56%);
+}
+
+:global(.dark) .scene {
   background: linear-gradient(#000, var(--color-night) 30%, var(--color-ridge) 62%);
 }
 
@@ -46,21 +53,39 @@
 }
 
 .layer0 {
+  background-image: url('./mountains/day-0.webp');
+}
+:global(.dark) .layer0 {
   background-image: url('./mountains/night-0.webp');
 }
 .layer1 {
+  background-image: url('./mountains/day-1.webp');
+}
+:global(.dark) .layer1 {
   background-image: url('./mountains/night-1.webp');
 }
 .layer2 {
+  background-image: url('./mountains/day-2.webp');
+}
+:global(.dark) .layer2 {
   background-image: url('./mountains/night-2.webp');
 }
 .layer3 {
+  background-image: url('./mountains/day-3.webp');
+}
+:global(.dark) .layer3 {
   background-image: url('./mountains/night-3.webp');
 }
 .layer4 {
+  background-image: url('./mountains/day-4.webp');
+}
+:global(.dark) .layer4 {
   background-image: url('./mountains/night-4.webp');
 }
 .layer5 {
+  background-image: url('./mountains/day-5.webp');
+}
+:global(.dark) .layer5 {
   background-image: url('./mountains/night-5.webp');
 }
 
@@ -69,6 +94,10 @@
   content: '';
   position: absolute;
   inset: 99.6% 0 -90%;
+  background: var(--color-night);
+}
+
+:global(.dark) .layer5::after {
   background: #000;
 }
 
@@ -79,13 +108,28 @@
   line-height: 0.86;
   text-align: center;
   white-space: nowrap;
-  color: var(--color-snow);
+  color: var(--color-ridge);
   opacity: calc(1.35 - var(--progress) * 3.4);
   will-change: transform;
 }
 
+:global(.dark) .title {
+  color: var(--color-lake);
+}
+
 .title br {
   display: none;
+}
+
+/* The tent and the second title belong to the night scene. */
+.camp,
+.next,
+.fade {
+  display: none;
+}
+
+:global(.dark) :is(.camp, .next, .fade) {
+  display: block;
 }
 
 .camp {
@@ -114,11 +158,12 @@
 
 .next {
   position: absolute;
-  inset: 15svh max(5vw, 1rem) auto;
+  inset: 12svh max(5vw, 1rem) auto;
   max-width: 18ch;
   margin-inline: auto;
-  font-size: clamp(68px, min(11vw, 21svh), 190px);
+  font-size: clamp(60px, min(9vw, 15svh), 150px);
   text-align: center;
+  color: var(--color-snow);
   opacity: calc((var(--progress) - 0.45) * 4);
   transform: translateY(calc((1 - var(--progress)) * 90px));
 }
@@ -161,17 +206,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .track,
-  .headerTrack {
-    --track-height: auto;
+  :global(.dark) .track {
+    height: auto;
   }
-  .headerTrack {
+  :global(.dark) .headerTrack {
     height: 100svh;
   }
-  .scene {
-    position: relative;
-  }
-  .next {
+  :global(.dark) .next {
     display: none;
   }
 }

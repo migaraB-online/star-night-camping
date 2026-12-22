@@ -60,6 +60,7 @@
 }
 
 :root {
+  color-scheme: light;
   --background: #fff;
   --foreground: #031019;
   --card: #fff;
@@ -95,8 +96,9 @@
   --sidebar-ring: #8fc0dc;
 }
 
-/* For dark areas on a page: put `dark` on the wrapper and everything inside switches. */
+/* The dark theme, set on <html>. Also for areas that are always dark: put `dark` on the wrapper. */
 .dark {
+  color-scheme: dark;
   --background: #031019;
   --foreground: #fff;
   --card: #0b2030;
