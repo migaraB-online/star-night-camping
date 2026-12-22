@@ -3,7 +3,7 @@ import type { RegisterInput, SignInInput } from '@star-night/shared';
 import { Prisma } from '../../../generated/prisma/client.js';
 import { AppError } from '../../../lib/app-error.js';
 import type { Database } from '../../../lib/prisma.js';
-import { clearAttempts, countAttempt } from './attempts.js';
+import { addressKey, clearAttempts, countAttempt } from './attempts.js';
 import { createSession, type SignedIn } from './sessions.js';
 
 // Checked when the email is unknown, so both cases take the same time.
@@ -12,11 +12,16 @@ let unknownUserHash: Promise<string> | undefined;
 export async function register(
   db: Database,
   { name, email, password }: RegisterInput,
+  ip: string,
 ): Promise<SignedIn> {
   const passwordHash = await hash(password);
   try {
     return await db.$transaction(async (tx) =>
-      createSession(tx, await tx.user.create({ data: { name, email, passwordHash } })),
+      createSession(
+        tx,
+        await tx.user.create({ data: { name, email, passwordHash } }),
+        addressKey(email, ip),
+      ),
     );
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -48,5 +53,5 @@ export async function signIn(
   }
 
   await db.session.deleteMany({ where: { userId: user.id, expiresAt: { lt: new Date() } } });
-  return createSession(db, user);
+  return db.$transaction((tx) => createSession(tx, user, addressKey(email, ip)));
 }

@@ -29,129 +29,125 @@ export const toCurrentUser = (user: User): CurrentUser => ({
 });
 
 const hash = (secret: string) => createHash('sha256').update(secret).digest('hex');
-const matches = (secret: string, expected: string | null) =>
-  expected !== null && timingSafeEqual(Buffer.from(hash(secret)), Buffer.from(expected));
+const matches = (secret: string, expected: string) =>
+  timingSafeEqual(Buffer.from(hash(secret)), Buffer.from(expected));
 const newSecret = () => randomBytes(32).toString('base64url');
 
-/** A token is "<session id>.<secret>". */
+/** A token is "<id of the token pair>.<secret>". */
 const parseToken = (token: unknown) => {
   if (typeof token !== 'string') return null;
-  const [, id, secret] = /^([0-9a-f-]{36})\.([\w-]{43})$/.exec(token) ?? [];
+  const [, id, secret] =
+    /^([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.([\w-]{43})$/.exec(token) ?? [];
   return id && secret ? { id, secret } : null;
 };
 
-const newAccess = () => {
-  const secret = newSecret();
-  return {
-    secret,
-    accessHash: hash(secret),
-    accessExpiresAt: new Date(Date.now() + ACCESS_LIFETIME),
-  };
-};
-
-export async function createSession(db: Transaction, user: User): Promise<SignedIn> {
-  const { secret, ...access } = newAccess();
+async function addTokens(
+  db: Transaction,
+  session: { id: string; expiresAt: Date },
+): Promise<SessionTokens> {
+  const access = newSecret();
   const refresh = newSecret();
-  const expiresAt = new Date(Date.now() + SESSION_LIFETIME);
-  const { id } = await db.session.create({
-    data: { userId: user.id, ...access, refreshHash: hash(refresh), expiresAt },
+  const { id } = await db.sessionToken.create({
+    data: {
+      sessionId: session.id,
+      accessHash: hash(access),
+      accessExpiresAt: new Date(Date.now() + ACCESS_LIFETIME),
+      refreshHash: hash(refresh),
+    },
   });
   return {
-    user: toCurrentUser(user),
-    tokens: { access: `${id}.${secret}`, refresh: `${id}.${refresh}`, expiresAt },
+    access: `${id}.${access}`,
+    refresh: `${id}.${refresh}`,
+    expiresAt: session.expiresAt,
   };
 }
+
+/** Get `addressKey` from attempts.ts. */
+export async function createSession(
+  db: Transaction,
+  user: User,
+  addressKey: string,
+): Promise<SignedIn> {
+  const session = await db.session.create({
+    data: { userId: user.id, addressKey, expiresAt: new Date(Date.now() + SESSION_LIFETIME) },
+  });
+  return { user: toCurrentUser(user), tokens: await addTokens(db, session) };
+}
+
+/** Finds the pair a token belongs to, with its session and user. */
+async function findTokens(db: Transaction, token: unknown, kind: 'accessHash' | 'refreshHash') {
+  const parsed = parseToken(token);
+  if (!parsed) return null;
+  const found = await db.sessionToken.findUnique({
+    where: { id: parsed.id },
+    include: { session: { include: { user: true } } },
+  });
+  return found && matches(parsed.secret, found[kind]) ? found : null;
+}
+
+const isOpen = (session: { revokedAt: Date | null; expiresAt: Date; user: User }) =>
+  !session.revokedAt && session.expiresAt > new Date() && session.user.isActive;
 
 /** Returns the user behind an access token, or null when it is not valid any more. */
 export async function findSessionUser(
   db: Transaction,
   token: unknown,
 ): Promise<CurrentUser | null> {
-  const parsed = parseToken(token);
-  if (!parsed) return null;
-  const session = await db.session.findUnique({
-    where: { id: parsed.id },
-    include: { user: true },
-  });
-  const now = new Date();
-  const valid =
-    session &&
-    !session.revokedAt &&
-    session.accessExpiresAt > now &&
-    session.expiresAt > now &&
-    session.user.isActive &&
-    matches(parsed.secret, session.accessHash);
-  return valid ? toCurrentUser(session.user) : null;
+  const found = await findTokens(db, token, 'accessHash');
+  const valid = found && found.accessExpiresAt > new Date() && isOpen(found.session);
+  return valid ? toCurrentUser(found.session.user) : null;
 }
 
-/** Replaces both tokens. An old refresh token means a copy is in use, so every session ends. */
+/** Gives new tokens for a refresh token. An old one means a copy is in use, so every session ends. */
 export async function refreshSession(db: Database, token: unknown): Promise<SignedIn | null> {
-  const parsed = parseToken(token);
-  if (!parsed) return null;
+  const sessionId = (await findTokens(db, token, 'refreshHash'))?.sessionId;
+  if (!sessionId) return null;
 
   return db.$transaction(async (tx) => {
-    // Wait here if the same session is being refreshed right now.
-    await tx.$queryRaw`SELECT 1 FROM "Session" WHERE "id" = ${parsed.id}::uuid FOR UPDATE`;
-    const session = await tx.session.findUnique({
-      where: { id: parsed.id },
-      include: { user: true },
-    });
+    // Wait here if the same session is being refreshed right now, then look again.
+    await tx.$queryRaw`SELECT 1 FROM "Session" WHERE "id" = ${sessionId}::uuid FOR UPDATE`;
+    const found = await findTokens(tx, token, 'refreshHash');
+    if (!found || !isOpen(found.session)) return null;
+
     const now = new Date();
-    if (!session || session.revokedAt || session.expiresAt <= now || !session.user.isActive) {
+    if (!found.usedAt) {
+      // Also closes a second pair that two tabs may have made, since the browser keeps only one.
+      await tx.sessionToken.updateMany({
+        where: { sessionId, usedAt: null },
+        data: { usedAt: now },
+      });
+    } else if (now.getTime() - found.usedAt.getTime() >= REUSE_GRACE) {
+      await endAllSessions(tx, found.session.userId);
       return null;
     }
-
-    const justReplaced =
-      matches(parsed.secret, session.previousRefreshHash) &&
-      now.getTime() - session.refreshedAt.getTime() < REUSE_GRACE;
-    if (!matches(parsed.secret, session.refreshHash) && !justReplaced) {
-      await endAllSessions(tx, session.userId);
-      return null;
-    }
-
-    const { secret, ...access } = newAccess();
-    const refresh = newSecret();
-    await tx.session.update({
-      where: { id: session.id },
-      data: {
-        ...access,
-        refreshHash: hash(refresh),
-        previousRefreshHash: session.refreshHash,
-        refreshedAt: now,
-      },
-    });
+    // Used a moment ago: this answer gets its own pair, so it does not matter which one arrives last.
     return {
-      user: toCurrentUser(session.user),
-      tokens: {
-        access: `${session.id}.${secret}`,
-        refresh: `${session.id}.${refresh}`,
-        expiresAt: session.expiresAt,
-      },
+      user: toCurrentUser(found.session.user),
+      tokens: await addTokens(tx, found.session),
     };
   });
 }
 
-/** Ends the session a refresh token belongs to. */
+/** Ends the session a refresh token belongs to, even if that token was already replaced. */
 export async function endSession(db: Transaction, token: unknown): Promise<void> {
-  const parsed = parseToken(token);
-  if (!parsed) return;
-  const session = await db.session.findUnique({ where: { id: parsed.id } });
-  const known =
-    session &&
-    (matches(parsed.secret, session.refreshHash) ||
-      matches(parsed.secret, session.previousRefreshHash));
-  if (known) {
-    await db.session.updateMany({
-      where: { id: session.id, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
-  }
+  const found = await findTokens(db, token, 'refreshHash');
+  if (!found) return;
+  await db.session.updateMany({
+    where: { id: found.sessionId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
 }
 
-/** Call this after a password change, or when an account is disabled. */
+/** Call this after a password change. */
 export async function endAllSessions(db: Transaction, userId: string): Promise<void> {
   await db.session.updateMany({
     where: { userId, revokedAt: null },
     data: { revokedAt: new Date() },
   });
+}
+
+/** Turns an account off. Its sessions end for good, also if it is turned on again later. */
+export async function disableAccount(tx: Transaction, userId: string): Promise<void> {
+  await tx.user.update({ where: { id: userId }, data: { isActive: false } });
+  await endAllSessions(tx, userId);
 }

@@ -34,7 +34,7 @@ export function authRouter({ db, secureCookies }: AuthOptions) {
   };
 
   router.post('/auth/register', perAddress(30), async (req, res) => {
-    const signedIn = await register(db, parseRequest(registerSchema, req.body));
+    const signedIn = await register(db, parseRequest(registerSchema, req.body), req.ip ?? '');
     await endSession(db, req.cookies[REFRESH_COOKIE]);
     res.status(201);
     start(res, signedIn);

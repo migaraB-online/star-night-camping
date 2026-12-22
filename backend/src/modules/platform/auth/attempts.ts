@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { ipKeyGenerator } from 'express-rate-limit';
 import { AppError } from '../../../lib/app-error.js';
 import type { Database, Transaction } from '../../../lib/prisma.js';
 
@@ -13,7 +14,10 @@ interface Limit {
 
 /** One person guessing one account. */
 const PER_ADDRESS: Limit = { slowFrom: 5, lockFrom: 10 };
-/** Many addresses guessing one account. High, so a stranger cannot easily lock someone out. */
+/**
+ * Many addresses guessing one account. It does not apply where this person signed in before,
+ * so strangers cannot lock them out of their own account.
+ */
 const PER_ACCOUNT: Limit = { slowFrom: 100, lockFrom: 100 };
 
 const waitAfter = (count: number, { slowFrom, lockFrom }: Limit) => {
@@ -22,8 +26,10 @@ const waitAfter = (count: number, { slowFrom, lockFrom }: Limit) => {
 };
 
 const keyOf = (...parts: string[]) => createHash('sha256').update(parts.join('|')).digest('hex');
+/** One IPv6 user has many addresses, so those count as one. */
+export const addressKey = (email: string, ip: string) => keyOf(email, ipKeyGenerator(ip));
 const keysFor = (email: string, ip: string) => ({
-  address: keyOf(email, ip),
+  address: addressKey(email, ip),
   account: keyOf(email),
 });
 
@@ -63,7 +69,11 @@ export async function countAttempt(db: Database, email: string, ip: string): Pro
   const keys = keysFor(email, ip);
   await db.$transaction(async (tx) => {
     await count(tx, keys.address, PER_ADDRESS);
-    await count(tx, keys.account, PER_ACCOUNT);
+    const known = await tx.session.findFirst({
+      where: { addressKey: keys.address, user: { email } },
+      select: { id: true },
+    });
+    if (!known) await count(tx, keys.account, PER_ACCOUNT);
   });
 }
 
