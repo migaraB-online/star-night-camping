@@ -78,9 +78,9 @@ export async function countAttempt(db: Database, email: string, ip: string): Pro
 }
 
 /** The password was right, so start again from zero. Old rows go at the same time. */
-export async function clearAttempts(db: Database, email: string, ip: string): Promise<void> {
+export async function clearAttempts(tx: Transaction, email: string, ip: string): Promise<void> {
   const { address, account } = keysFor(email, ip);
-  await db.signInAttempt.deleteMany({
+  await tx.signInAttempt.deleteMany({
     where: {
       OR: [
         { key: { in: [address, account] } },

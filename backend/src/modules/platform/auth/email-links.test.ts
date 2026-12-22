@@ -164,6 +164,25 @@ describe('reset password', () => {
     await reset(token).expect(200);
   });
 
+  it('changes nothing when one part fails, so the link still works', async () => {
+    await register();
+    await forgot().expect(200);
+    const token = await resetToken();
+    await db.$executeRaw`
+      CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS
+      $$ BEGIN RAISE EXCEPTION 'refused by the test'; END $$`;
+    await db.$executeRaw`
+      CREATE TRIGGER refuse BEFORE DELETE ON "SignInAttempt" EXECUTE FUNCTION refuse()`;
+    try {
+      await reset(token).expect(500);
+    } finally {
+      await db.$executeRaw`DROP FUNCTION refuse CASCADE`;
+    }
+    await signIn(oldPassword).expect(200);
+    await reset(token).expect(200);
+    await signIn(newPassword).expect(200);
+  });
+
   it('does not accept a confirm link', async () => {
     await register();
     await reset(await verifyToken()).expect(400);
