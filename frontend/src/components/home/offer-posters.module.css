@@ -5,15 +5,15 @@
 }
 
 .far {
-  background-image: url('./mountains/day-2.webp');
+  background-image: url('./mountains/card-2.webp');
   background-position-y: 78%;
 }
 .middleGround {
-  background-image: url('./mountains/day-3.webp');
+  background-image: url('./mountains/card-3.webp');
   background-position-y: 88%;
 }
 .near {
-  background-image: url('./mountains/day-4.webp');
+  background-image: url('./mountains/card-4.webp');
 }
 
 /* Each poster shows another part of the same mountains. */

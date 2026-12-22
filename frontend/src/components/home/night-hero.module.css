@@ -1,12 +1,7 @@
-/* Light theme: a misty morning that scrolls away with the page.
-   Dark theme: the track is taller than the screen, so the scene stays in place while the track
-   scrolls past, and --progress goes from 0 to 1. See useDepth in night-hero.tsx. */
-.headerTrack {
-  height: 100svh;
-}
-
-:global(.dark) .track,
-:global(.dark) .headerTrack {
+/* The track is taller than the screen. The scene stays in place while the track scrolls past,
+   and --progress goes from 0 to 1. See useDepth in night-hero.tsx.
+   Both themes show the same mountains: in sunlight, or at night in the dark theme. */
+.track {
   height: 260vh;
 }
 
@@ -16,10 +11,11 @@
   background: var(--color-night);
 }
 
-/* Keeps the header on screen as long as the scene. */
+/* The header stays on screen while the scene does, and then leaves together with it. */
 .headerTrack {
   position: absolute;
   inset: 0 0 auto;
+  height: calc(260vh - 100svh + 5rem);
   z-index: 10;
   pointer-events: none;
 }
@@ -36,7 +32,7 @@
   height: 100svh;
   min-height: 600px;
   overflow: hidden;
-  background: linear-gradient(var(--color-mist), #dfe6e8 56%);
+  background: linear-gradient(#6ea8c9, #c4deea 35%, #f5ecdb 60%);
 }
 
 :global(.dark) .scene {
@@ -94,7 +90,7 @@
   content: '';
   position: absolute;
   inset: 99.6% 0 -90%;
-  background: var(--color-night);
+  background: #0a2130;
 }
 
 :global(.dark) .layer5::after {
@@ -121,15 +117,37 @@
   display: none;
 }
 
-/* The tent and the second title belong to the night scene. */
-.camp,
-.next,
-.fade {
-  display: none;
+/* The sun is just outside the top left corner, the side the mountains are lit from. */
+.sun,
+.rays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-:global(.dark) :is(.camp, .next, .fade) {
-  display: block;
+.sun {
+  background: radial-gradient(
+    circle at 8% -4%,
+    #fffaf0,
+    rgb(255 244 220 / 65%) 16%,
+    transparent 58%
+  );
+}
+
+.rays {
+  background: repeating-conic-gradient(
+    from 100deg at 8% -4%,
+    transparent 0deg,
+    rgb(255 246 224 / 30%) 4deg,
+    transparent 9deg,
+    transparent 13deg
+  );
+  mask-image: radial-gradient(circle at 8% -4%, #000 10%, transparent 75%);
+  mix-blend-mode: soft-light;
+}
+
+:global(.dark) :is(.sun, .rays) {
+  display: none;
 }
 
 .camp {
@@ -140,8 +158,8 @@
   width: var(--width);
 }
 
-/* The light around the tent. */
-.camp::before {
+/* At night there is a light in the tent. */
+:global(.dark) .camp::before {
   content: '';
   position: absolute;
   inset: -120% -110% -30%;
@@ -150,10 +168,14 @@
 
 .fade {
   position: absolute;
-  inset: 30% 0 0;
+  inset: 58% 0 0;
   background: linear-gradient(transparent, var(--color-night) 92%);
   opacity: calc((var(--progress) - 0.35) * 1.7);
   pointer-events: none;
+}
+
+:global(.dark) .fade {
+  top: 30%;
 }
 
 .next {
@@ -163,9 +185,13 @@
   margin-inline: auto;
   font-size: clamp(60px, min(9vw, 15svh), 150px);
   text-align: center;
-  color: var(--color-snow);
+  color: var(--color-ridge);
   opacity: calc((var(--progress) - 0.45) * 4);
   transform: translateY(calc((1 - var(--progress)) * 90px));
+}
+
+:global(.dark) .next {
+  color: var(--color-snow);
 }
 
 .intro {
@@ -177,6 +203,21 @@
 /* Invisible by now, so the button must not take clicks or focus. */
 .track[data-moving] .intro {
   visibility: hidden;
+}
+
+/* Loads the pictures of the other theme once the page is ready, so switching shows them at once. */
+.track[data-ready]::after {
+  content: '';
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  background-image:
+    url('./mountains/day-0.webp'), url('./mountains/day-1.webp'), url('./mountains/day-2.webp'),
+    url('./mountains/day-3.webp'), url('./mountains/day-4.webp'), url('./mountains/day-5.webp'),
+    url('./mountains/night-0.webp'), url('./mountains/night-1.webp'),
+    url('./mountains/night-2.webp'), url('./mountains/night-3.webp'),
+    url('./mountains/night-4.webp'), url('./mountains/night-5.webp');
 }
 
 /* On narrow screens the pictures keep their shape and the sides are cut off. */
@@ -206,13 +247,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :global(.dark) .track {
+  .track {
     height: auto;
   }
-  :global(.dark) .headerTrack {
-    height: 100svh;
+  .headerTrack {
+    height: 5rem;
   }
-  :global(.dark) .next {
+  .next {
     display: none;
   }
 }
