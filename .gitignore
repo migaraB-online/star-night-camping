@@ -1,0 +1,31 @@
+# Internal team and client documents stay on local machines
+/docs/
+
+# Dependencies and build output
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Generated database client
+backend/src/generated/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Test output
+playwright-report/
+test-results/
+
+# Logs, editors and OS files
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

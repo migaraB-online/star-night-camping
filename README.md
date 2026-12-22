@@ -1,11 +1,9 @@
-# star-night-camping
-Camping gear rental, camping packages and tuk tuk safari booking system
+# Star Night Camping
 
-# Star Night Camping 🏕️
-
-Camping gear rentals, camping packages and tuk tuk safari booking system.
+Camping gear rental, camping packages and tuk tuk safari booking system.
 
 ## Features
+
 - Camping gear rental and purchase
 - Camping packages (food, drinks, bonfire)
 - Tuk tuk safari bookings
@@ -13,16 +11,52 @@ Camping gear rentals, camping packages and tuk tuk safari booking system.
 - Bank transfer / pay at location
 - Admin panel, reports (monthly / yearly)
 
-## Tech Stack
-TypeScript, Node.js, Express, PostgreSQL, Prisma, Next.js
+## Tech stack
 
-## Getting Started
-1. Clone the repo
-2. Run `npm install`
-3. Copy `.env.example` to `.env` and fill in values
-4. Run `npx prisma migrate dev`
-5. Run `npm run dev`
+TypeScript, Next.js, Node.js, Express, PostgreSQL, Prisma, Zod, Tailwind CSS, shadcn/ui
 
-## Folder Structure
-backend/ - API server
-frontend/ - Website
+## Getting started
+
+You need Node.js 24 and Docker Desktop.
+
+1. Clone the repo and run `npm install`
+2. Copy `backend/.env.example` to `backend/.env`
+3. Copy `frontend/.env.example` to `frontend/.env.local`
+4. Start the database with `npm run db:up`
+5. Create the tables with `npm run db:migrate`
+6. Start everything with `npm run dev`
+
+The website runs on http://localhost:23000 and the API on http://localhost:24000.
+Open http://localhost:23000/status to check that the website, API and database are connected.
+
+The ports are high on purpose: Windows often reserves common ones such as 3000.
+
+No Docker? Create your own Neon branch and put its URLs in `backend/.env`.
+
+## Folder structure
+
+| Folder      | What is inside                                                          |
+| ----------- | ----------------------------------------------------------------------- |
+| `frontend/` | Next.js website and admin panel                                         |
+| `backend/`  | Express API and database schema, one folder per module in `src/modules` |
+| `shared/`   | Zod schemas and types used by both                                      |
+
+## Commands
+
+| Command              | What it does                                       |
+| -------------------- | -------------------------------------------------- |
+| `npm run dev`        | Run the website and API, restarting on changes     |
+| `npm run lint`       | Check code quality                                 |
+| `npm run typecheck`  | Check types                                        |
+| `npm test`           | Run the tests                                      |
+| `npm run format`     | Format all files                                   |
+| `npm run build`      | Build for production                               |
+| `npm run db:migrate` | Create and apply a migration after a schema change |
+| `npm run db:studio`  | Browse the database                                |
+
+## Contributing
+
+- Work on a branch such as `feature/equipment-list` and open a pull request into `main`.
+- Every pull request needs one approval and a green CI run.
+- Changes to `shared/`, `schema.prisma` and other shared files need Gayash's review.
+- Never commit `.env` files.
