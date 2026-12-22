@@ -9,9 +9,10 @@ import { Input } from '@/components/ui/input';
 export interface FormField {
   name: string;
   label: string;
-  type: 'text' | 'email' | 'password';
+  type: 'text' | 'email' | 'password' | 'tel';
   autoComplete: string;
   hint?: string;
+  defaultValue?: string;
 }
 
 interface SimpleFormProps<T extends z.ZodType> {
@@ -57,7 +58,7 @@ export function SimpleForm<T extends z.ZodType>({
   return (
     <form method="post" noValidate onSubmit={submit}>
       <FieldGroup>
-        {fields.map(({ name, label, type, autoComplete, hint }) => {
+        {fields.map(({ name, label, type, autoComplete, hint, defaultValue }) => {
           const invalid = Boolean(errors[name]);
           return (
             <Field key={name} data-invalid={invalid}>
@@ -67,6 +68,7 @@ export function SimpleForm<T extends z.ZodType>({
                 name={name}
                 type={type}
                 autoComplete={autoComplete}
+                defaultValue={defaultValue}
                 aria-invalid={invalid}
                 aria-describedby={invalid ? `${name}-error` : hint && `${name}-hint`}
               />
