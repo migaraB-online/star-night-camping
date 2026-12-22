@@ -1,5 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client.js';
+import { type Prisma, PrismaClient } from '../generated/prisma/client.js';
 
 export const createPrisma = (connectionString: string) =>
   new PrismaClient({
@@ -7,3 +7,6 @@ export const createPrisma = (connectionString: string) =>
   });
 
 export type Database = ReturnType<typeof createPrisma>;
+
+/** The open transaction inside `prisma.$transaction`. The normal client also fits. */
+export type Transaction = Prisma.TransactionClient;
