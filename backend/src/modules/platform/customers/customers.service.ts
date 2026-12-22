@@ -1,7 +1,9 @@
 import type { Customer, CustomerDetails, CustomerList, CustomerQuery } from '@star-night/shared';
 import { Prisma, type User } from '../../../generated/prisma/client.js';
 import { AppError } from '../../../lib/app-error.js';
+import { contains } from '../../../lib/contains.js';
 import type { Database, Transaction } from '../../../lib/prisma.js';
+import { recordAudit } from '../audit/record-audit.js';
 import { disableAccount } from '../auth/sessions.js';
 
 const toCustomer = (user: User): Customer => ({
@@ -20,14 +22,12 @@ const phoneDigits = (search: string) =>
 
 function matching(search: string): Prisma.UserWhereInput {
   if (!search) return { role: 'CUSTOMER' };
-  // Without this, "_" and "%" would match any letter.
-  const contains = search.replace(/[\\%_]/g, '\\$&');
   const digits = phoneDigits(search);
   return {
     role: 'CUSTOMER',
     OR: [
-      { name: { contains, mode: 'insensitive' } },
-      { email: { contains, mode: 'insensitive' } },
+      { name: contains(search) },
+      { email: contains(search) },
       ...(digits ? [{ phone: { contains: digits } }] : []),
     ],
   };
@@ -62,10 +62,12 @@ export async function updateCustomer(
   db: Database,
   id: string,
   details: CustomerDetails,
+  ownerId: string,
 ): Promise<{ customer: Customer; emailChanged: boolean }> {
   try {
     return await db.$transaction(async (tx) => {
-      const emailChanged = (await lockCustomer(tx, id)).email !== details.email;
+      const before = await lockCustomer(tx, id);
+      const emailChanged = before.email !== details.email;
       if (emailChanged) {
         // Links sent to the old address must not open the account or confirm the new address.
         await tx.emailToken.updateMany({
@@ -76,6 +78,13 @@ export async function updateCustomer(
       const user = await tx.user.update({
         where: { id },
         data: { ...details, ...(emailChanged && { emailVerifiedAt: null }) },
+      });
+      await recordAudit(tx, {
+        userId: ownerId,
+        action: 'customer.update',
+        entity: { type: 'Customer', id, name: user.name },
+        before: { name: before.name, email: before.email, phone: before.phone },
+        after: { name: user.name, email: user.email, phone: user.phone },
       });
       return { customer: toCustomer(user), emailChanged };
     });
@@ -91,11 +100,19 @@ export async function setCustomerActive(
   db: Database,
   id: string,
   isActive: boolean,
+  ownerId: string,
 ): Promise<Customer> {
   return db.$transaction(async (tx) => {
-    await lockCustomer(tx, id);
+    const before = await lockCustomer(tx, id);
     if (isActive) await tx.user.update({ where: { id }, data: { isActive } });
     else await disableAccount(tx, id);
+    await recordAudit(tx, {
+      userId: ownerId,
+      action: isActive ? 'customer.enable' : 'customer.disable',
+      entity: { type: 'Customer', id, name: before.name },
+      before: { active: before.isActive },
+      after: { active: isActive },
+    });
     return toCustomer(await tx.user.findUniqueOrThrow({ where: { id } }));
   });
 }
