@@ -86,7 +86,8 @@ export async function resetPassword(
   const userId = await findLinkOwner(db, token, 'RESET_PASSWORD');
   const passwordHash = await hash(password);
 
-  const email = await db.$transaction(async (tx) => {
+  // All or nothing: if one part fails, the old password stays and the link still works.
+  await db.$transaction(async (tx) => {
     await claimLink(tx, token, 'RESET_PASSWORD', userId);
     const user = await tx.user.update({ where: { id: userId }, data: { passwordHash } });
     // The link came by email, so the address is theirs.
@@ -95,8 +96,7 @@ export async function resetPassword(
       data: { emailVerifiedAt: new Date() },
     });
     await endAllSessions(tx, userId);
-    return user.email;
+    // Wrong guesses made before the reset should not keep them waiting.
+    await clearAttempts(tx, user.email, ip);
   });
-  // Wrong guesses made before the reset should not keep them waiting.
-  await clearAttempts(db, email, ip);
 }
