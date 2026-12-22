@@ -22,6 +22,7 @@ export const ACCESS_MATRIX = {
   'review:hide': ownerOnly,
   'customer:manage': ownerOnly,
   'report:view': ownerOnly,
+  'settings:manage': ownerOnly,
   'bank-details:manage': ownerOnly,
   'promo-code:manage': ownerOnly,
   'staff:manage': ownerOnly,

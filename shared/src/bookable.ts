@@ -45,10 +45,10 @@ export const availabilitySchema = z.object({
 });
 export type Availability = z.infer<typeof availabilitySchema>;
 
+/** No deposit here: it is a share of the whole bill, so the booking module works it out. */
 export const quoteSchema = z.object({
   unitPrice: moneySchema,
   total: moneySchema,
-  deposit: moneySchema,
   currency: z.literal(CURRENCY),
 });
 export type Quote = z.infer<typeof quoteSchema>;
