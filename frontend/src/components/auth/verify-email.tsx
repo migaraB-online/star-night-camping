@@ -41,8 +41,8 @@ export function VerifyEmail() {
     return (
       <AuthPage title="Confirm your email">
         <p className="text-muted-foreground">
-          Please <TextLink href="/sign-in">sign in</TextLink> first, then open the link in the email
-          again.
+          Please <TextLink href={`/sign-in?next=/verify-email#${linkToken()}`}>sign in</TextLink>{' '}
+          first. Then you come back here to confirm your email.
         </p>
       </AuthPage>
     );

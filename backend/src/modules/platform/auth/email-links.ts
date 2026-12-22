@@ -71,6 +71,8 @@ export async function claimLink(
   purpose: EmailTokenPurpose,
   userId: string,
 ): Promise<void> {
+  // Two links of one person used at the same moment wait for each other here.
+  await tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${userId}::uuid FOR UPDATE`;
   const usedAt = new Date();
   const { count } = await tx.emailToken.updateMany({
     where: { ...usable(token, purpose), userId },

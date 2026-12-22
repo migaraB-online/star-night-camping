@@ -53,7 +53,8 @@ export function AuthForm({ kind, next }: { kind: keyof typeof forms; next: strin
   // Also covers someone who opens this page while signed in.
   const signedIn = Boolean(session.data?.user);
   useEffect(() => {
-    if (signedIn) router.replace(next);
+    // The secret of an email link is after the "#". Take it along, so no server ever sees it.
+    if (signedIn) router.replace(next.includes('#') ? next : next + window.location.hash);
   }, [signedIn, next, router]);
 
   return (
