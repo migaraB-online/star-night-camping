@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   accessScope,
   bookableRequestSchema,
+  emailSchema,
   formatMoney,
   moneySchema,
   paginationQuerySchema,
@@ -21,7 +22,7 @@ describe('access matrix', () => {
 
 describe('bookable request', () => {
   const request = {
-    type: 'EQUIPMENT',
+    type: 'EQUIPMENT_RENTAL',
     id: 'tent-1',
     start: '2027-01-10T00:00:00Z',
     end: '2027-01-12T00:00:00Z',
@@ -34,6 +35,23 @@ describe('bookable request', () => {
 
   it('rejects an empty or reversed range', () => {
     expect(bookableRequestSchema.safeParse({ ...request, end: request.start }).success).toBe(false);
+  });
+
+  it('needs dates for a rental but not for a sale', () => {
+    const { type, id, qty } = request;
+    expect(bookableRequestSchema.safeParse({ type, id, qty }).success).toBe(false);
+    expect(bookableRequestSchema.parse({ ...request, type: 'EQUIPMENT_SALE' })).toEqual({
+      type: 'EQUIPMENT_SALE',
+      id,
+      qty,
+    });
+  });
+});
+
+describe('email', () => {
+  it('trims and lower-cases, so one address is one account', () => {
+    expect(emailSchema.parse('  Kamala@Example.com ')).toBe('kamala@example.com');
+    expect(emailSchema.safeParse('kamala').success).toBe(false);
   });
 });
 

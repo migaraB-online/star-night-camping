@@ -5,10 +5,13 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(24000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  // Browsers send an origin without a path, so "https://example.com/" must become "https://example.com".
   WEB_ORIGINS: z
     .string()
     .transform((value) => value.split(',').map((origin) => origin.trim()))
-    .pipe(z.array(z.url()).min(1)),
+    .pipe(
+      z.array(z.url({ protocol: /^https?$/ }).transform((origin) => new URL(origin).origin)).min(1),
+    ),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
 });
 

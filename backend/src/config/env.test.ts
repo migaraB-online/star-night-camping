@@ -14,6 +14,14 @@ describe('loadEnv', () => {
     });
   });
 
+  it('drops a trailing slash or path from an allowed origin', () => {
+    const env = loadEnv({
+      ...valid,
+      WEB_ORIGINS: 'http://localhost:23000/,https://Example.com/shop',
+    });
+    expect(env.WEB_ORIGINS).toEqual(['http://localhost:23000', 'https://example.com']);
+  });
+
   it('names the missing variable', () => {
     expect(() => loadEnv({ WEB_ORIGINS: valid.WEB_ORIGINS })).toThrow(/DATABASE_URL/);
   });
