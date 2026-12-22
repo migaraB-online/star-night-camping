@@ -1,0 +1,177 @@
+/* The track is taller than the screen. The scene stays in place while the track scrolls past,
+   and --progress goes from 0 to 1. See useDepth in night-hero.tsx. */
+.track,
+.headerTrack {
+  --track-height: 260vh;
+  height: var(--track-height);
+}
+
+.track {
+  --progress: 0;
+  position: relative;
+  background: var(--color-night);
+  color: #fff;
+}
+
+/* Keeps the header on screen as long as the scene. */
+.headerTrack {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.headerTrack > * {
+  position: sticky;
+  top: 0;
+  pointer-events: auto;
+}
+
+.scene {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 600px;
+  overflow: hidden;
+  background: linear-gradient(#000, var(--color-night) 30%, var(--color-ridge) 62%);
+}
+
+.layer {
+  position: absolute;
+  inset: 11% -2% 0;
+  background: 46% 100% / 100% 100% no-repeat;
+  transform-origin: 46% 78%;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.layer0 {
+  background-image: url('./mountains/night-0.webp');
+}
+.layer1 {
+  background-image: url('./mountains/night-1.webp');
+}
+.layer2 {
+  background-image: url('./mountains/night-2.webp');
+}
+.layer3 {
+  background-image: url('./mountains/night-3.webp');
+}
+.layer4 {
+  background-image: url('./mountains/night-4.webp');
+}
+.layer5 {
+  background-image: url('./mountains/night-5.webp');
+}
+
+/* The ground under the nearest trees. */
+.layer5::after {
+  content: '';
+  position: absolute;
+  inset: 99.6% 0 -90%;
+  background: #000;
+}
+
+.title {
+  position: absolute;
+  inset: clamp(84px, 11svh, 124px) 0 auto;
+  font-size: min(24vw, 46svh);
+  line-height: 0.86;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--color-snow);
+  opacity: calc(1.35 - var(--progress) * 3.4);
+  will-change: transform;
+}
+
+.title br {
+  display: none;
+}
+
+.camp {
+  --width: clamp(84px, 8.5vw, 150px);
+  position: absolute;
+  bottom: 9.5%;
+  left: calc(46% - var(--width) / 2);
+  width: var(--width);
+}
+
+/* The light around the tent. */
+.camp::before {
+  content: '';
+  position: absolute;
+  inset: -120% -110% -30%;
+  background: radial-gradient(closest-side, rgb(195 211 218 / 34%), transparent);
+}
+
+.fade {
+  position: absolute;
+  inset: 30% 0 0;
+  background: linear-gradient(transparent, var(--color-night) 92%);
+  opacity: calc((var(--progress) - 0.35) * 1.7);
+  pointer-events: none;
+}
+
+.next {
+  position: absolute;
+  inset: 15svh max(5vw, 1rem) auto;
+  max-width: 18ch;
+  margin-inline: auto;
+  font-size: clamp(68px, min(11vw, 21svh), 190px);
+  text-align: center;
+  opacity: calc((var(--progress) - 0.45) * 4);
+  transform: translateY(calc((1 - var(--progress)) * 90px));
+}
+
+.intro {
+  position: absolute;
+  inset: auto 0 6svh;
+  opacity: calc(1 - var(--progress) * 5);
+}
+
+/* Invisible by now, so the button must not take clicks or focus. */
+.track[data-moving] .intro {
+  visibility: hidden;
+}
+
+/* On narrow screens the pictures keep their shape and the sides are cut off. */
+@media (max-aspect-ratio: 14/10) {
+  .layer {
+    background-size: auto 100%;
+  }
+}
+
+@media (width < 64rem) {
+  .layer {
+    inset-block: 22% 13%;
+    background-position-x: 44%;
+  }
+  .title {
+    font-size: min(41vw, 21.5svh);
+  }
+  .title br {
+    display: inline;
+  }
+  .camp {
+    bottom: 20.3%;
+  }
+  .intro {
+    bottom: max(18px, 2.5svh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .headerTrack {
+    --track-height: auto;
+  }
+  .headerTrack {
+    height: 100svh;
+  }
+  .scene {
+    position: relative;
+  }
+  .next {
+    display: none;
+  }
+}

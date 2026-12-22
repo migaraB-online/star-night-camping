@@ -1,10 +1,11 @@
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-title';
 
 /** The narrow page that sign in, register and the email link pages share. */
 export function AuthPage({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mx-auto max-w-sm px-4 py-16">
-      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+      <PageTitle>{title}</PageTitle>
       <div className="mt-8">{children}</div>
     </section>
   );

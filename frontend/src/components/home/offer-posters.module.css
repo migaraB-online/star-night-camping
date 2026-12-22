@@ -1,0 +1,28 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  background: var(--view) 100% / auto 150% no-repeat;
+}
+
+.far {
+  background-image: url('./mountains/card-2.webp');
+  background-position-y: 78%;
+}
+.middleGround {
+  background-image: url('./mountains/card-3.webp');
+  background-position-y: 88%;
+}
+.near {
+  background-image: url('./mountains/card-4.webp');
+}
+
+/* Each poster shows another part of the same mountains. */
+.left {
+  --view: 26%;
+}
+.middle {
+  --view: 48%;
+}
+.right {
+  --view: 64%;
+}

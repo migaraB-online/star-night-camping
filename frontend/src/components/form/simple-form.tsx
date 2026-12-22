@@ -67,7 +67,6 @@ export function SimpleForm<T extends z.ZodType>({
                 name={name}
                 type={type}
                 autoComplete={autoComplete}
-                className="h-10"
                 aria-invalid={invalid}
                 aria-describedby={invalid ? `${name}-error` : hint && `${name}-hint`}
               />
@@ -83,7 +82,7 @@ export function SimpleForm<T extends z.ZodType>({
           );
         })}
         {error && <FieldError>{error}</FieldError>}
-        <Button type="submit" size="lg" className="h-10" disabled={busy}>
+        <Button type="submit" size="lg" disabled={busy}>
           {busy ? 'Please wait' : submitLabel}
         </Button>
       </FieldGroup>

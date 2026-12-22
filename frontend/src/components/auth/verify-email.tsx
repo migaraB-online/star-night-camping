@@ -66,12 +66,7 @@ export function VerifyEmail() {
       </p>
       <div className="grid gap-4">
         {verify.isError && <FieldError>{verify.error.message}</FieldError>}
-        <Button
-          size="lg"
-          className="h-10"
-          disabled={verify.isPending}
-          onClick={() => verify.mutate()}
-        >
+        <Button size="lg" disabled={verify.isPending} onClick={() => verify.mutate()}>
           {verify.isPending ? 'Please wait' : 'Yes, confirm it'}
         </Button>
         {verify.isError && <ResendVerifyEmail />}
