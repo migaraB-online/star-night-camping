@@ -1,26 +1,32 @@
 import { randomUUID } from 'node:crypto';
 import { API_PREFIX } from '@star-night/shared';
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import type { Env } from './config/env.js';
 import type { Logger } from './lib/logger.js';
+import type { Database } from './lib/prisma.js';
+import { checkOrigin } from './middleware/check-origin.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
+import { loadUser } from './middleware/load-user.js';
 import { bookingRouter } from './modules/booking/routes.js';
 import { equipmentRouter } from './modules/equipment/routes.js';
 import { experiencesRouter } from './modules/experiences/routes.js';
 import { healthRouter } from './modules/health.js';
+import { staffOnly } from './modules/platform/access.js';
 import { platformRouter } from './modules/platform/routes.js';
 
 interface AppDependencies {
   env: Pick<Env, 'NODE_ENV' | 'WEB_ORIGINS'>;
   logger: Logger;
+  db: Database;
   checkDatabase: () => Promise<unknown>;
 }
 
 /** Builds the app without starting it, so tests can use it directly. */
-export function createApp({ env, logger, checkDatabase }: AppDependencies) {
+export function createApp({ env, logger, db, checkDatabase }: AppDependencies) {
   const app = express();
 
   // In production one proxy sits in front of the app and sets the real client IP.
@@ -52,7 +58,14 @@ export function createApp({ env, logger, checkDatabase }: AppDependencies) {
 
   const api = express.Router();
   api.use('/health', healthRouter(checkDatabase));
-  api.use(platformRouter, equipmentRouter, experiencesRouter, bookingRouter);
+  api.use(checkOrigin(env.WEB_ORIGINS), cookieParser(), loadUser(db));
+  api.use('/admin', staffOnly);
+  api.use(
+    platformRouter({ db, secureCookies: env.NODE_ENV === 'production' }),
+    equipmentRouter,
+    experiencesRouter,
+    bookingRouter,
+  );
   app.use(API_PREFIX, api);
 
   app.use(notFound);

@@ -10,6 +10,7 @@ const prisma = createPrisma(env.DATABASE_URL);
 const app = createApp({
   env,
   logger,
+  db: prisma,
   checkDatabase: () => prisma.$queryRaw`SELECT 1`,
 });
 

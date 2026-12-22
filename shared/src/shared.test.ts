@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ACCESS_MATRIX,
   accessScope,
   bookableRequestSchema,
   emailSchema,
@@ -9,14 +10,35 @@ import {
 } from './index.js';
 
 describe('access matrix', () => {
-  it('limits customers to their own bookings', () => {
-    expect(accessScope('CUSTOMER', 'booking:view')).toBe('own');
-    expect(accessScope('CUSTOMER', 'payment:review')).toBe('none');
+  // Written out again on purpose, so nobody opens up access by accident.
+  const rows = [
+    ['booking:view', 'any', 'any', 'own'],
+    ['booking:cancel', 'any', 'any', 'own'],
+    ['payment:review', 'any', 'any', 'none'],
+    ['catalogue:write', 'any', 'any', 'none'],
+    ['catalogue:delete', 'any', 'none', 'none'],
+    ['return:manage', 'any', 'any', 'none'],
+    ['driver:assign', 'any', 'any', 'none'],
+    ['review:hide', 'any', 'none', 'none'],
+    ['customer:manage', 'any', 'none', 'none'],
+    ['report:view', 'any', 'none', 'none'],
+    ['settings:manage', 'any', 'none', 'none'],
+    ['bank-details:manage', 'any', 'none', 'none'],
+    ['promo-code:manage', 'any', 'none', 'none'],
+    ['staff:manage', 'any', 'none', 'none'],
+    ['audit-log:view', 'any', 'none', 'none'],
+  ] as const;
+
+  it.each(rows)('%s is %s for owners, %s for staff and %s for customers', (name, ...scopes) => {
+    expect([
+      accessScope('OWNER', name),
+      accessScope('STAFF', name),
+      accessScope('CUSTOMER', name),
+    ]).toEqual(scopes);
   });
 
-  it('lets staff review payments but not see revenue', () => {
-    expect(accessScope('STAFF', 'payment:review')).toBe('any');
-    expect(accessScope('STAFF', 'report:view')).toBe('none');
+  it('has every permission in the list above', () => {
+    expect(rows.map(([name]) => name)).toEqual(Object.keys(ACCESS_MATRIX));
   });
 });
 

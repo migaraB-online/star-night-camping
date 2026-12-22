@@ -26,4 +26,33 @@ model User {
   emailVerifiedAt DateTime? @db.Timestamptz(3)
   createdAt       DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+  sessions        Session[]
+}
+
+/// One signed-in browser. Only hashes are stored, so the tokens cannot be read from here.
+model Session {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  userId              String    @db.Uuid
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessHash          String
+  accessExpiresAt     DateTime  @db.Timestamptz(3)
+  refreshHash         String
+  previousRefreshHash String?
+  refreshedAt         DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt           DateTime  @db.Timestamptz(3)
+  revokedAt           DateTime? @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+/// Counts recent sign-in attempts, to slow down password guessing.
+model SignInAttempt {
+  /// Hash of the email, or of the email and IP address
+  key         String    @id
+  count       Int
+  lastAt      DateTime  @db.Timestamptz(3)
+  lockedUntil DateTime? @db.Timestamptz(3)
+
+  @@index([lastAt])
 }
