@@ -35,6 +35,8 @@ On your computer no real emails are sent. The API shows each one in its log, so 
 
 To open the admin area, register on the website, confirm your email with the link in the log and then run `npm run make-owner -- you@example.com`. On a server that does not send emails, add `--confirm-email` to skip the link. Only do that for an account you registered yourself.
 
+For sample gear, run `npx tsx src/modules/equipment/sample-data.ts` in `backend`. It only works on a local database.
+
 No Docker? Create your own Neon branch and put its URLs in `backend/.env`.
 
 ## Folder structure

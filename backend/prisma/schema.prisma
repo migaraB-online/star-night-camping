@@ -129,6 +129,53 @@ model SignInAttempt {
   @@index([lastAt])
 }
 
+// Equipment module (Basuru). Prices are whole rupees. Gear is archived, never deleted.
+
+model Category {
+  id        String          @id @default(uuid(7)) @db.Uuid
+  name      String          @unique
+  createdAt DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime        @updatedAt @db.Timestamptz(3)
+  items     EquipmentItem[]
+}
+
+/// Renting and buying take from the same stock.
+model EquipmentItem {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  categoryId      String           @db.Uuid
+  category        Category         @relation(fields: [categoryId], references: [id])
+  name            String
+  description     String
+  /// Shown to customers, such as "Like new"
+  condition       String
+  /// Empty when the item is not for rent
+  rentPricePerDay Int?
+  /// Empty when the item is not for sale
+  salePrice       Int?
+  /// Everything we own, including damaged gear
+  stockQty        Int
+  /// The part of the stock that cannot be booked until staff put it back
+  damagedQty      Int              @default(0)
+  archivedAt      DateTime?        @db.Timestamptz(3)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  photos          EquipmentPhoto[]
+
+  @@index([categoryId])
+}
+
+model EquipmentPhoto {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  itemId    String        @db.Uuid
+  item      EquipmentItem @relation(fields: [itemId], references: [id])
+  /// The name of the file in the photo storage
+  fileId    String        @unique
+  /// The photo with the lowest number comes first
+  position  Int           @default(0)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([itemId, position])
+}
 
 
 // Experiences module (Dilshan). Money is whole rupees. Products are archived, never deleted.
