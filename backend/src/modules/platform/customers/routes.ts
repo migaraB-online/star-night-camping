@@ -8,7 +8,7 @@ import {
 import { type Request, Router } from 'express';
 import { z } from 'zod';
 import { parseRequest } from '../../../lib/parse-request.js';
-import { allow } from '../access.js';
+import { allow, currentUser } from '../access.js';
 import { type EmailLinkOptions, sendVerifyEmail } from '../auth/email-links.service.js';
 import { listCustomers, setCustomerActive, updateCustomer } from './customers.service.js';
 
@@ -26,7 +26,12 @@ export function customersRouter(options: EmailLinkOptions) {
 
   router.put('/admin/customers/:id', async (req, res) => {
     const details = parseRequest(customerDetailsSchema, req.body);
-    const { customer, emailChanged } = await updateCustomer(db, customerId(req), details);
+    const { customer, emailChanged } = await updateCustomer(
+      db,
+      customerId(req),
+      details,
+      currentUser(req).id,
+    );
     res.json(customer satisfies Customer);
     if (!emailChanged || !customer.isActive) return;
     // The change is saved. If this email fails, the customer can ask for another one.
@@ -37,7 +42,8 @@ export function customersRouter(options: EmailLinkOptions) {
 
   router.put('/admin/customers/:id/status', async (req, res) => {
     const { isActive } = parseRequest(customerStatusSchema, req.body);
-    res.json((await setCustomerActive(db, customerId(req), isActive)) satisfies Customer);
+    const customer = await setCustomerActive(db, customerId(req), isActive, currentUser(req).id);
+    res.json(customer satisfies Customer);
   });
 
   return router;

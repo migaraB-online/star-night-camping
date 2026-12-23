@@ -75,9 +75,13 @@ The colours, fonts and shared sizes are in `frontend/src/app/globals.css`. Pleas
 - Colours: `primary`, `muted` and the other shadcn names, or the brand colours `night`, `ridge`, `lake`, `mist`, `ice` and `snow`
 - `PageTitle` for the title of a page, and the `poster` class for other big titles
 - `wrap` for the page width
-- `Pagination` under long lists. For a new admin page, add its link to `adminNav` in `frontend/src/lib/site.ts`
+- `AdminList` for an admin page with a search and a long list, such as the customers. For a new admin page, add its link to `adminNav` in `frontend/src/lib/site.ts`
 - `dark` on the wrapper of a dark section, so buttons and text switch by themselves
 - The website has a light and a dark theme. The names above work in both, but check your page in each one
+
+## Change history
+
+The owner can see who changed what in the admin area. Call `recordAudit` for payment decisions, cancellations, deletes, role changes and price changes. Use the same transaction as the change, and add your action to `AUDIT_ACTIONS` in `shared/src/audit.ts`. Entries can never be edited or deleted, not even in the database, so keep passwords, tokens and links out of them.
 
 ## Contributing
 

@@ -1,15 +1,8 @@
 'use client';
 
 import type { Customer, CustomerQuery } from '@star-night/shared';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import type { FormEvent } from 'react';
-import { PageTitle } from '@/components/layout/page-title';
-import { Pagination } from '@/components/layout/pagination';
+import { AdminList } from '@/components/admin/admin-list';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { FieldError } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -23,78 +16,18 @@ import { CustomerStatus } from './customer-status';
 import { EditCustomer } from './edit-customer';
 import { useCustomers } from './use-customers';
 
-/** The search and the page are in the address, so the back button works. */
-const hrefFor = (search: string, page = 1) => {
-  const query = new URLSearchParams();
-  if (search) query.set('search', search);
-  if (page > 1) query.set('page', String(page));
-  return `/admin/customers${query.size ? `?${query}` : ''}`;
-};
-
 export function CustomerList({ query }: { query: CustomerQuery }) {
-  const { data, error, isPlaceholderData } = useCustomers(query);
   return (
-    <section className="wrap py-12">
-      <PageTitle>Customers</PageTitle>
-      <CustomerSearch key={query.search} search={query.search} />
-      <div className="mt-8 grid gap-6" aria-busy={isPlaceholderData}>
-        {error ? (
-          <FieldError>{error.message}</FieldError>
-        ) : !data ? (
-          <p role="status" className="text-muted-foreground">
-            Loading
-          </p>
-        ) : data.items.length ? (
-          <>
-            <CustomerTable customers={data.items} />
-            <Pagination {...data} hrefFor={(page) => hrefFor(query.search, page)} />
-          </>
-        ) : (
-          <p role="status" className="text-muted-foreground">
-            {data.total ? (
-              <>
-                This page is empty.{' '}
-                <Link href={hrefFor(query.search)} className="underline underline-offset-4">
-                  Go to the first page
-                </Link>
-              </>
-            ) : query.search ? (
-              `No customer matches "${query.search}".`
-            ) : (
-              'Nobody has registered yet.'
-            )}
-          </p>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function CustomerSearch({ search }: { search: string }) {
-  const router = useRouter();
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const typed = new FormData(event.currentTarget).get('search');
-    router.push(hrefFor(String(typed).trim()));
-  };
-  return (
-    <form role="search" onSubmit={submit} className="mt-8 flex max-w-lg flex-wrap gap-2">
-      <Input
-        type="search"
-        name="search"
-        aria-label="Name, email or phone"
-        placeholder="Name, email or phone"
-        maxLength={100}
-        defaultValue={search}
-        className="w-auto flex-1"
-      />
-      <Button type="submit">Search</Button>
-      {search && (
-        <Button asChild variant="ghost">
-          <Link href={hrefFor('')}>Show all</Link>
-        </Button>
-      )}
-    </form>
+    <AdminList
+      title="Customers"
+      path="/admin/customers"
+      search={query.search}
+      searchLabel="Name, email or phone"
+      result={useCustomers(query)}
+      empty="Nobody has registered yet."
+    >
+      {(customers) => <CustomerTable customers={customers} />}
+    </AdminList>
   );
 }
 

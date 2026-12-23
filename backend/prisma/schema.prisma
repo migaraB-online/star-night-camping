@@ -29,6 +29,28 @@ model User {
   updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
   sessions        Session[]
   emailTokens     EmailToken[]
+  auditLogs       AuditLog[]
+}
+
+/// Who changed what. The database refuses to change or delete a row. Add rows with recordAudit.
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  /// Empty when a command on the server did it
+  userId     String?  @db.Uuid
+  user       User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  /// One of AUDIT_ACTIONS in shared
+  action     String
+  /// The kind of record, such as "Customer", and its id
+  entity     String
+  entityId   String
+  /// Its name at that time, so the entry still makes sense later
+  entityName String
+  /// Only the values that changed
+  before     Json
+  after      Json
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt, id])
 }
 
 enum EmailTokenPurpose {
