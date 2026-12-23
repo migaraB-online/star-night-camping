@@ -8,6 +8,10 @@ const optional = z
   .transform((value) => value || undefined)
   .optional();
 
+/** `hi@example.com` or `Camp <hi@example.com>`. Anything else makes Resend refuse every email. */
+const isSender = (value = '') =>
+  z.email().safeParse(/^[^<>]*<([^<>]+)>$/.exec(value)?.[1] ?? value).success;
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -28,9 +32,9 @@ const envSchema = z
     RESEND_API_KEY: optional,
     EMAIL_FROM: optional,
   })
-  .refine((env) => !env.RESEND_API_KEY || env.EMAIL_FROM?.includes('@'), {
+  .refine((env) => !env.RESEND_API_KEY || isSender(env.EMAIL_FROM), {
     path: ['EMAIL_FROM'],
-    message: 'Needs an address when RESEND_API_KEY is set',
+    message: 'Needs an address when RESEND_API_KEY is set, such as Camp <hi@example.com>',
   });
 
 export type Env = z.infer<typeof envSchema>;

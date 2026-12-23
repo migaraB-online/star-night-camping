@@ -1,5 +1,6 @@
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
+import { backgroundDone } from './lib/background.js';
 import { startEmailQueue } from './lib/email-queue.js';
 import { createLogger } from './lib/logger.js';
 import { createMailer, withRetries } from './lib/mailer.js';
@@ -29,7 +30,7 @@ const server = app.listen(env.PORT, (error) => {
   logger.info(`API listening on http://localhost:${env.PORT}`);
 });
 
-// Finish open requests before stopping, so a deploy does not cut anyone off.
+// Finish open requests and their emails before stopping, so a deploy does not cut anyone off.
 let stopping = false;
 const shutdown = (signal: string) => {
   if (stopping) return;
@@ -38,7 +39,7 @@ const shutdown = (signal: string) => {
   setTimeout(() => process.exit(1), 10_000).unref();
   const emailsStopped = stopEmails();
   server.close(async () => {
-    await emailsStopped;
+    await Promise.all([emailsStopped, backgroundDone()]);
     await prisma.$disconnect();
     process.exit(0);
   });
