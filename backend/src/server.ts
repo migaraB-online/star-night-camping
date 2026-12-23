@@ -1,37 +1,45 @@
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
+import { backgroundDone } from './lib/background.js';
+import { startEmailQueue } from './lib/email-queue.js';
 import { createLogger } from './lib/logger.js';
-import { createMailer } from './lib/mailer.js';
+import { createMailer, withRetries } from './lib/mailer.js';
 import { createPrisma } from './lib/prisma.js';
 
 const env = loadEnv();
 const logger = createLogger(env.LOG_LEVEL);
 const prisma = createPrisma(env.DATABASE_URL);
 
+const sendEmail = createMailer(env, logger);
+
 const app = createApp({
   env,
   logger,
   db: prisma,
-  sendEmail: createMailer(env, logger),
+  sendEmail: withRetries(sendEmail),
   checkDatabase: () => prisma.$queryRaw`SELECT 1`,
 });
 
+let stopEmails = async () => {};
 const server = app.listen(env.PORT, (error) => {
   if (error) {
     logger.fatal({ err: error }, 'Could not start the server');
     process.exit(1);
   }
+  stopEmails = startEmailQueue({ db: prisma, sendEmail, logger });
   logger.info(`API listening on http://localhost:${env.PORT}`);
 });
 
-// Finish open requests before stopping, so a deploy does not cut anyone off.
+// Finish open requests and their emails before stopping, so a deploy does not cut anyone off.
 let stopping = false;
 const shutdown = (signal: string) => {
   if (stopping) return;
   stopping = true;
   logger.info(`${signal} received, shutting down`);
   setTimeout(() => process.exit(1), 10_000).unref();
+  const emailsStopped = stopEmails();
   server.close(async () => {
+    await Promise.all([emailsStopped, backgroundDone()]);
     await prisma.$disconnect();
     process.exit(0);
   });

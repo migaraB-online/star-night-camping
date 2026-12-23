@@ -25,4 +25,25 @@ describe('loadEnv', () => {
   it('names the missing variable', () => {
     expect(() => loadEnv({ WEB_ORIGINS: valid.WEB_ORIGINS })).toThrow(/DATABASE_URL/);
   });
+
+  it('needs a sender only when real emails are sent', () => {
+    expect(loadEnv({ ...valid, RESEND_API_KEY: '' }).RESEND_API_KEY).toBeUndefined();
+    const withKey = { ...valid, RESEND_API_KEY: 'key' };
+    expect(() => loadEnv(withKey)).toThrow(/EMAIL_FROM/);
+    expect(loadEnv({ ...withKey, EMAIL_FROM: 'Camp <hi@example.com>' }).RESEND_API_KEY).toBe('key');
+  });
+
+  it.each(['@', 'Camp', 'hi@', 'Camp <@>', 'Camp <hi@example.com', 'Camp hi@example.com'])(
+    'refuses a sender that can never work: %s',
+    (EMAIL_FROM) => {
+      expect(() => loadEnv({ ...valid, RESEND_API_KEY: 'key', EMAIL_FROM })).toThrow(/EMAIL_FROM/);
+    },
+  );
+
+  it.each(['hi@example.com', '<hi@example.com>', 'Star Night Camping <onboarding@resend.dev>'])(
+    'accepts a sender with or without a name: %s',
+    (EMAIL_FROM) => {
+      expect(loadEnv({ ...valid, RESEND_API_KEY: 'key', EMAIL_FROM }).EMAIL_FROM).toBe(EMAIL_FROM);
+    },
+  );
 });

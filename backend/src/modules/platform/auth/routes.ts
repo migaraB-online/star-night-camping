@@ -10,6 +10,7 @@ import {
 import { type Response, Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { AppError } from '../../../lib/app-error.js';
+import { inBackground } from '../../../lib/background.js';
 import { parseRequest } from '../../../lib/parse-request.js';
 import { currentUser } from '../access.js';
 import { register, signIn } from './auth.service.js';
@@ -54,7 +55,7 @@ export function authRouter({ secureCookies, ...options }: AuthOptions) {
     res.status(201);
     start(res, signedIn);
     // The account exists now. If this email fails, they can ask for another one.
-    sendVerifyEmail(options, signedIn.user).catch((error: unknown) =>
+    inBackground(sendVerifyEmail(options, signedIn.user), (error) =>
       req.log.error({ err: error }, 'Could not send the confirm email'),
     );
   });
@@ -84,7 +85,7 @@ export function authRouter({ secureCookies, ...options }: AuthOptions) {
     const { email } = parseRequest(forgotPasswordSchema, req.body);
     // Answer first, so neither the text nor the time shows whether the account exists.
     res.json({ ok: true } satisfies Ok);
-    sendResetLink(options, email).catch((error: unknown) =>
+    inBackground(sendResetLink(options, email), (error) =>
       req.log.error({ err: error }, 'Could not send the reset email'),
     );
   });
