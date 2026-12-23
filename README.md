@@ -83,7 +83,7 @@ The colours, fonts and shared sizes are in `frontend/src/app/globals.css`. Pleas
 
 Call `queueEmail` from `backend/src/lib/email-queue.ts` in the same transaction as the change. The email goes out a moment later, and is tried again for almost a day when it fails, so it never breaks a booking.
 
-Keep secret links and codes out of the queue, because its text is saved in the database. Send those after the transaction with `sendEmail`, like the account emails do.
+Keep secret links and codes out of the queue, because its text is saved in the database. Send those after the transaction with `sendEmail`, like the account emails do. If you answer the request first, wrap the send in `inBackground`, so a server that is stopping waits for it.
 
 Emails that could not be sent stay in the `QueuedEmail` table with the reason. To send real emails, set `RESEND_API_KEY` and `EMAIL_FROM` in `backend/.env`. Be careful: with your own domain they go to real people.
 
