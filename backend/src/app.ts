@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import type { Env } from './config/env.js';
 import type { Logger } from './lib/logger.js';
+import type { SendEmail } from './lib/mailer.js';
 import type { Database } from './lib/prisma.js';
 import { checkOrigin } from './middleware/check-origin.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
@@ -22,11 +23,12 @@ interface AppDependencies {
   env: Pick<Env, 'NODE_ENV' | 'WEB_ORIGINS'>;
   logger: Logger;
   db: Database;
+  sendEmail: SendEmail;
   checkDatabase: () => Promise<unknown>;
 }
 
 /** Builds the app without starting it, so tests can use it directly. */
-export function createApp({ env, logger, db, checkDatabase }: AppDependencies) {
+export function createApp({ env, logger, db, sendEmail, checkDatabase }: AppDependencies) {
   const app = express();
 
   // In production one proxy sits in front of the app and sets the real client IP.
@@ -61,7 +63,12 @@ export function createApp({ env, logger, db, checkDatabase }: AppDependencies) {
   api.use(checkOrigin(env.WEB_ORIGINS), cookieParser(), loadUser(db));
   api.use('/admin', staffOnly);
   api.use(
-    platformRouter({ db, secureCookies: env.NODE_ENV === 'production' }),
+    platformRouter({
+      db,
+      sendEmail,
+      webUrl: env.WEB_ORIGINS[0] ?? '',
+      secureCookies: env.NODE_ENV === 'production',
+    }),
     equipmentRouter,
     experiencesRouter,
     bookingRouter,

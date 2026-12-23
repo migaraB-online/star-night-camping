@@ -53,5 +53,13 @@ export async function signIn(
   }
 
   await db.session.deleteMany({ where: { userId: user.id, expiresAt: { lt: new Date() } } });
-  return db.$transaction((tx) => createSession(tx, user, addressKey(email, ip)));
+  return db.$transaction(async (tx) => {
+    // A password reset may have finished while this one was being checked.
+    const [same] = await tx.$queryRaw<unknown[]>`
+      SELECT 1 FROM "User"
+      WHERE "id" = ${user.id}::uuid AND "passwordHash" = ${user.passwordHash} AND "isActive"
+      FOR SHARE`;
+    if (!same) throw new AppError('UNAUTHENTICATED', 'The email or password is not correct');
+    return createSession(tx, user, addressKey(email, ip));
+  });
 }

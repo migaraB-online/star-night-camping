@@ -38,3 +38,15 @@ export type CurrentUser = z.infer<typeof currentUserSchema>;
 /** Every auth route and `/me` answer with this. `user` is null when nobody is signed in. */
 export const sessionSchema = z.object({ user: currentUserSchema.nullable() });
 export type Session = z.infer<typeof sessionSchema>;
+
+/** The secret part of an email link. */
+const linkTokenSchema = z.string().min(1, 'The link is not complete').max(100);
+
+export const verifyEmailSchema = z.object({ token: linkTokenSchema });
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
+
+export const forgotPasswordSchema = z.object({ email: emailSchema });
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z.object({ token: linkTokenSchema, password: passwordSchema });
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

@@ -28,6 +28,12 @@ export function useSetSession() {
   };
 }
 
+/** Asks the API again who is signed in, after something about them changed. */
+export function useRefetchSession() {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: sessionKey });
+}
+
 export function useSignOut() {
   const setSession = useSetSession();
   return useMutation({

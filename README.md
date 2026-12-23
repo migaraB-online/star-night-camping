@@ -31,7 +31,9 @@ Open http://localhost:23000/status to check that the website, API and database a
 
 The ports are high on purpose: Windows often reserves common ones such as 3000.
 
-To open the admin area, register on the website and then run `npm run make-owner -- you@example.com`.
+No real emails are sent yet. The API shows each one in its log, so look there for the links.
+
+To open the admin area, register on the website, confirm your email with the link in the log and then run `npm run make-owner -- you@example.com`. On a server that does not send emails yet, add `--confirm-email` to skip the link. Only do that for an account you registered yourself.
 
 No Docker? Create your own Neon branch and put its URLs in `backend/.env`.
 

@@ -17,9 +17,16 @@ export class ApiError extends Error {
 
 type ApiOptions = Omit<RequestInit, 'body' | 'headers'> & { body?: unknown };
 
+/**
+ * Requests that change the session cookies run one at a time, in all tabs. Otherwise a slow refresh
+ * of the old session could replace the cookies of someone who just signed in.
+ */
+const withSessionLock = <T>(run: () => Promise<T>): Promise<T> =>
+  navigator.locks ? navigator.locks.request('session-cookies', run) : run();
+
 let refreshing: Promise<boolean> | undefined;
 
-/** Swaps the refresh cookie for new ones. Only one request and one browser tab does it at a time. */
+/** Swaps the refresh cookie for new ones. */
 function refreshSession(): Promise<boolean> {
   const refresh = async () => {
     const response = await fetch(`${baseUrl}${API_PREFIX}/auth/refresh`, {
@@ -28,9 +35,7 @@ function refreshSession(): Promise<boolean> {
     });
     return response.ok;
   };
-  refreshing ??= (
-    navigator.locks ? navigator.locks.request('refresh-session', refresh) : refresh()
-  ).finally(() => {
+  refreshing ??= withSessionLock(refresh).finally(() => {
     refreshing = undefined;
   });
   return refreshing;
@@ -54,9 +59,10 @@ export async function api<T extends z.ZodType>(
       }),
     });
 
-  let response = await send();
+  const isAuth = path.startsWith('/auth/');
+  let response = await (isAuth ? withSessionLock(send) : send());
   // The short token ran out. Get a new one and try once more.
-  if (response.status === 401 && !path.startsWith('/auth/') && (await refreshSession())) {
+  if (response.status === 401 && !isAuth && (await refreshSession())) {
     response = await send();
   }
 
