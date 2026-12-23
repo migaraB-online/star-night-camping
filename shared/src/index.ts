@@ -9,4 +9,5 @@ export * from './health.js';
 export * from './money.js';
 export * from './permissions.js';
 export * from './phone.js';
+export * from './settings.js';
 export * from './staff.js';

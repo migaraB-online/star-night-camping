@@ -72,6 +72,18 @@ model EmailToken {
   @@index([userId, purpose])
 }
 
+/// The owner's business rules. Every change adds a row and the last one counts, so a booking can
+/// keep the rules it was made with. Never change or delete a row. Read them with getSettings.
+model Settings {
+  id             Int      @id @default(autoincrement())
+  holdHours      Int
+  advancePercent Int
+  depositPercent Int
+  /// [{ days, percent }], see refundRuleSchema in shared
+  refundRules    Json
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+}
+
 /// Emails waiting to be sent. Add one with queueEmail. A sent email is deleted.
 model QueuedEmail {
   id        String    @id @default(uuid(7)) @db.Uuid

@@ -16,4 +16,5 @@ export const adminNav: { href: string; label: string; permission: Permission }[]
   { href: '/admin/customers', label: 'Customers', permission: 'customer:manage' },
   { href: '/admin/staff', label: 'Staff', permission: 'staff:manage' },
   { href: '/admin/audit-log', label: 'Change history', permission: 'audit-log:view' },
+  { href: '/admin/settings', label: 'Settings', permission: 'settings:manage' },
 ];

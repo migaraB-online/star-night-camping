@@ -237,6 +237,8 @@ describe('there is always an owner', () => {
   it('nobody can disable themselves or change their own role', async () => {
     await setActive(owner.id, false).expect(409);
     await setRole(owner.id, 'STAFF').expect(409);
+    await setRole(owner.id.toUpperCase(), 'STAFF').expect(409);
+    await setActive(owner.id.toUpperCase(), false).expect(409);
     await owner.browser.get(staffUrl).expect(200);
   });
 
