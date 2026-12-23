@@ -67,6 +67,7 @@ The colours, fonts and shared sizes are in `frontend/src/app/globals.css`. Pleas
 - `PageTitle` for the title of a page, and the `poster` class for other big titles
 - `wrap` for the page width
 - `AdminList` for an admin page with a search and a long list, such as the customers. For a new admin page, add its link to `adminNav` in `frontend/src/lib/site.ts`
+- `ConfirmButton` for a button that asks first, such as Disable
 - `dark` on the wrapper of a dark section, so buttons and text switch by themselves
 - The website has a light and a dark theme. The names above work in both, but check your page in each one
 

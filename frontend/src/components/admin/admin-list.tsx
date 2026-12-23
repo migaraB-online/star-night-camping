@@ -22,18 +22,21 @@ interface AdminListProps<T> {
     error: Error | null;
     isPlaceholderData: boolean;
   };
+  /** A button beside the title, such as one to add something. */
+  action?: ReactNode;
   /** Shown when there is nothing at all yet. */
   empty: string;
   children: (items: T[]) => ReactNode;
 }
 
-/** An admin page with a search, a list and its pages. Used for customers and the change history. */
+/** An admin page with a search, a list and its pages. Used for customers, staff and the change history. */
 export function AdminList<T>({
   title,
   path,
   search,
   searchLabel,
   result: { data, error, isPlaceholderData },
+  action,
   empty,
   children,
 }: AdminListProps<T>) {
@@ -47,7 +50,10 @@ export function AdminList<T>({
 
   return (
     <section className="wrap py-12">
-      <PageTitle>{title}</PageTitle>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <PageTitle>{title}</PageTitle>
+        {action}
+      </div>
       <SearchForm key={search} search={search} label={searchLabel} hrefFor={hrefFor} />
       <div className="mt-8 grid gap-6" aria-busy={isPlaceholderData}>
         {error ? (

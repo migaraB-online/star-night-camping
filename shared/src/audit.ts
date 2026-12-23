@@ -7,6 +7,10 @@ export const AUDIT_ACTIONS = {
   'customer.update': 'Changed customer details',
   'customer.disable': 'Disabled customer',
   'customer.enable': 'Enabled customer',
+  'staff.add': 'Added to the team',
+  'staff.role': 'Changed role',
+  'staff.disable': 'Disabled staff',
+  'staff.enable': 'Enabled staff',
 } as const;
 export type AuditAction = keyof typeof AUDIT_ACTIONS;
 

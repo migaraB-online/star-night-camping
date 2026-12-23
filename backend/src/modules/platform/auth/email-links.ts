@@ -8,20 +8,28 @@ export const LINK_LIFETIME: Record<EmailTokenPurpose, number> = {
   VERIFY_EMAIL: 24 * HOUR,
   RESET_PASSWORD: HOUR,
 };
+/** New staff may not read their email the same day. */
+export const STAFF_LINK_LIFETIME = 72 * HOUR;
 
 /** So nobody can fill someone's inbox. */
 const MAX_LINKS = 3;
 const LINK_WINDOW = 15 * 60_000;
 
-/** Makes a token for an email link, or returns null when this user was sent too many already. */
+/**
+ * Makes a token for an email link, or returns null when this user was sent too many already. Send it
+ * to exactly the email given here: when the account has a new one by now, there is no token either.
+ */
 export async function createLinkToken(
   db: Database,
-  userId: string,
+  { id: userId, email }: { id: string; email: string },
   purpose: EmailTokenPurpose,
+  lifetime = LINK_LIFETIME[purpose],
 ): Promise<string | null> {
   return db.$transaction(async (tx) => {
     // Requests sent at the same moment wait here, so the count is right.
-    await tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${userId}::uuid FOR UPDATE`;
+    const [same] = await tx.$queryRaw<unknown[]>`
+      SELECT 1 FROM "User" WHERE "id" = ${userId}::uuid AND "email" = ${email} FOR UPDATE`;
+    if (!same) return null;
     const now = Date.now();
     const recent = await tx.emailToken.count({
       where: { userId, purpose, createdAt: { gt: new Date(now - LINK_WINDOW) } },
@@ -37,7 +45,7 @@ export async function createLinkToken(
         userId,
         purpose,
         tokenHash: hash(token),
-        expiresAt: new Date(now + LINK_LIFETIME[purpose]),
+        expiresAt: new Date(now + lifetime),
       },
     });
     return token;

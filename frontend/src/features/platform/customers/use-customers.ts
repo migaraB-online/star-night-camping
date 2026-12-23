@@ -24,14 +24,14 @@ export const useCustomers = ({ search, page, limit }: CustomerQuery) =>
 function useCustomerChange<T>(
   path: (id: string) => `/${string}`,
   { id }: Customer,
-  onDone: () => void,
+  onDone?: () => void,
 ) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: T) => api(path(id), customerSchema, { method: 'PUT', body }),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: [customersKey] });
-      onDone();
+      onDone?.();
     },
   });
 }
@@ -39,9 +39,5 @@ function useCustomerChange<T>(
 export const useSaveCustomer = (customer: Customer, onDone: () => void) =>
   useCustomerChange<CustomerDetails>((id) => `/admin/customers/${id}`, customer, onDone);
 
-export const useSetCustomerActive = (customer: Customer, onDone: () => void) =>
-  useCustomerChange<{ isActive: boolean }>(
-    (id) => `/admin/customers/${id}/status`,
-    customer,
-    onDone,
-  );
+export const useSetCustomerActive = (customer: Customer) =>
+  useCustomerChange<{ isActive: boolean }>((id) => `/admin/customers/${id}/status`, customer);

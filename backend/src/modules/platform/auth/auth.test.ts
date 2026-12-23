@@ -7,8 +7,12 @@ const app = buildApp();
 const password = 'Night-sky-42';
 const person = { name: 'Test Person', email: 'person@example.com', password };
 
+// Other tests leave people in the audit log, and those can never be deleted.
+const nobodyInTheLog = { where: { auditLogs: { none: {} } } };
+
 beforeEach(async () => {
-  await db.user.deleteMany();
+  await db.user.deleteMany(nobodyInTheLog);
+  await db.session.deleteMany();
   await db.signInAttempt.deleteMany();
 });
 afterAll(() => db.$disconnect());
@@ -64,7 +68,7 @@ describe('register', () => {
       .post('/api/v1/auth/register')
       .send({ ...person, email: 'PERSON@Example.com' })
       .expect(409);
-    expect(await db.user.count()).toBe(1);
+    expect(await db.user.count({ where: { email: person.email } })).toBe(1);
   });
 
   it.each(['Short-1', 'no-numbers-here', '12345678-', 'NoSymbol123'])(
@@ -218,7 +222,7 @@ describe('staying signed in', () => {
 
   it('allows two tabs to refresh at the same moment, whichever answer arrives last', async () => {
     for (const last of [0, 1]) {
-      await db.user.deleteMany();
+      await db.user.deleteMany(nobodyInTheLog);
       const { res } = await register();
       const cookie = cookieValue(res, 'snc_refresh');
       const answers = [await refreshWith(cookie), await refreshWith(cookie)];
