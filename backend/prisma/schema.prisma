@@ -128,3 +128,78 @@ model SignInAttempt {
 
   @@index([lastAt])
 }
+
+
+
+// Experiences module (Dilshan). Money is whole rupees. Products are archived, never deleted.
+
+model SafariRoute {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  name         String       @unique
+  details      String
+  pickupPoints String[]
+  archivedAt   DateTime?    @db.Timestamptz(3)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
+  slots        SafariSlot[]
+}
+
+/// One departure of a route. The price is per person.
+model SafariSlot {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  routeId    String      @db.Uuid
+  route      SafariRoute @relation(fields: [routeId], references: [id])
+  startsAt   DateTime    @db.Timestamptz(3)
+  endsAt     DateTime    @db.Timestamptz(3)
+  seats      Int
+  price      Int
+  archivedAt DateTime?   @db.Timestamptz(3)
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @db.Timestamptz(3)
+
+  @@unique([routeId, startsAt])
+  @@index([startsAt])
+}
+
+model TukTuk {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  name       String    @unique
+  seats      Int       @default(3)
+  archivedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+model Driver {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  name       String
+  phone      String    @unique
+  archivedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+model CampingPackage {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  name            String    @unique
+  location        String
+  included        String[]
+  pricePerPerson  Int
+  minGuests       Int       @default(1)
+  maxGuests       Int       @default(8)
+  /// How many guests can be booked for one date
+  capacityPerDate Int       @default(8)
+  archivedAt      DateTime? @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+/// Sold only together with another item.
+model ExtraService {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  name       String    @unique
+  price      Int
+  archivedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+}

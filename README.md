@@ -45,6 +45,15 @@ No Docker? Create your own Neon branch and put its URLs in `backend/.env`.
 | `backend/`  | Express API and database schema, one folder per module in `src/modules` |
 | `shared/`   | Zod schemas and types used by both                                      |
 
+## Staging
+
+Staging is our online test copy. It runs on Railway with a Neon database, and every merge to `main` goes there by itself. Use test data only.
+
+- `.railway/railway.ts` describes the two servers. A change to it takes effect after `railway config apply`, not after the merge.
+- The API has no public address. The website passes `/api` requests on to it (`frontend/src/proxy.ts`).
+- New migrations run before the new API version starts. If one fails, the old version stays online.
+- Database passwords are only in Railway.
+
 ## Commands
 
 | Command                         | What it does                                       |
