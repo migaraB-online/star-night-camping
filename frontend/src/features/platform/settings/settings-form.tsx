@@ -97,6 +97,8 @@ function SettingsForm({ settings }: { settings: Settings }) {
     });
     if (result.success) {
       setErrors({});
+      // The same order as the saved rules
+      setRules([...rules].sort((a, b) => Number(b.days) - Number(a.days)));
       save.mutate(result.data);
       return;
     }
@@ -120,7 +122,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
           {...field('advancePercent')}
           label="Smallest advance"
           unit="%"
-          hint="The least a customer must pay by bank transfer. The rest is paid in cash at the location."
+          hint="For customers who pay by bank transfer. The rest is paid in cash at the location."
         />
         <NumberField
           {...field('depositPercent')}
