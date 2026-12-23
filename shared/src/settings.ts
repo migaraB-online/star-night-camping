@@ -50,8 +50,18 @@ export const settingsInputSchema = z.object({
 });
 export type SettingsInput = z.infer<typeof settingsInputSchema>;
 
-export const settingsSchema = settingsInputSchema.extend({ updatedAt: z.iso.datetime() });
+const settingsId = z.number().int().positive();
+
+export const settingsSchema = settingsInputSchema.extend({
+  /** Every change gets a higher one */
+  id: settingsId,
+  updatedAt: z.iso.datetime(),
+});
 export type Settings = z.infer<typeof settingsSchema>;
+
+/** `id` is from the settings the owner was looking at, so an old page cannot undo a newer change. */
+export const settingsChangeSchema = settingsInputSchema.extend({ id: settingsId });
+export type SettingsChange = z.infer<typeof settingsChangeSchema>;
 
 const DAY = 24 * 60 * 60_000;
 

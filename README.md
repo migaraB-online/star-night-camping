@@ -92,7 +92,7 @@ Emails that could not be sent stay in the `QueuedEmail` table with the reason. T
 
 ## Business settings
 
-The owner can change the hold time, the smallest advance, the deposit and the refund rules. Never write these numbers in the code. When you make a booking, call `getSettings` from `backend/src/modules/platform/settings/settings.service.ts` in the same transaction and save its `id` with the booking. Read the rules of that booking through this id later, because a change only affects new bookings. `refundPercent` in shared works out how much a cancelled booking gives back. The website reads the rules from `GET /api/v1/settings`.
+The owner can change the hold time, the smallest advance, the deposit and the refund rules. Never write these numbers in the code. When you make a booking, call `getSettings` from `backend/src/modules/platform/settings/settings.service.ts` in the same transaction and save its `id` with the booking. Later, read the rules of that booking with `getSettingsById`, because a change only affects new bookings. Saved rules can never be edited or deleted, not even in the database. `refundPercent` in shared works out how much a cancelled booking gives back. The website reads the rules from `GET /api/v1/settings`.
 
 ## Change history
 
