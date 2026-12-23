@@ -79,6 +79,10 @@ Keep secret links and codes out of the queue, because its text is saved in the d
 
 Emails that could not be sent stay in the `QueuedEmail` table with the reason. To send real emails, set `RESEND_API_KEY` and `EMAIL_FROM` in `backend/.env`. Be careful: with your own domain they go to real people.
 
+## Business settings
+
+The owner can change the hold time, the smallest advance, the deposit and the refund rules. Never write these numbers in the code. When you make a booking, call `getSettings` from `backend/src/modules/platform/settings/settings.service.ts` in the same transaction and save its `id` with the booking. Read the rules of that booking through this id later, because a change only affects new bookings. `refundPercent` in shared works out how much a cancelled booking gives back. The website reads the rules from `GET /api/v1/settings`.
+
 ## Change history
 
 The owner can see who changed what in the admin area. Call `recordAudit` for payment decisions, cancellations, deletes, role changes and price changes. Use the same transaction as the change, and add your action to `AUDIT_ACTIONS` in `shared/src/audit.ts`. Entries can never be edited or deleted, not even in the database, so keep passwords, tokens and links out of them.

@@ -69,12 +69,13 @@ async function lockTeam(
 }
 
 async function lockMember(tx: Transaction, ownerId: string, id: string): Promise<User> {
-  if (id === ownerId) {
-    throw new AppError('CONFLICT', 'You cannot change your own account. Ask another owner.');
-  }
   const user = await lockTeam(tx, ownerId, { id });
   if (!user || user.role === 'CUSTOMER') {
     throw new AppError('NOT_FOUND', 'This person is not on the team');
+  }
+  // Not the id from the request, which also works in capital letters.
+  if (user.id === ownerId) {
+    throw new AppError('CONFLICT', 'You cannot change your own account. Ask another owner.');
   }
   return user;
 }
