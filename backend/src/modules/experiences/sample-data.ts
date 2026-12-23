@@ -4,8 +4,9 @@ import { createPrisma } from '../../lib/prisma.js';
 // Made-up trips so the team has something to work with. Safe to run more than once.
 // From the backend folder: npx tsx src/modules/experiences/sample-data.ts
 const env = loadEnv();
-if (process.env.NODE_ENV !== 'development') {
-  console.error('Sample data only runs when NODE_ENV=development');
+const { hostname } = new URL(env.DATABASE_URL);
+if (process.env.NODE_ENV !== 'development' || !['localhost', '127.0.0.1'].includes(hostname)) {
+  console.error('Sample data only runs on a local database in development');
   process.exit(1);
 }
 const db = createPrisma(env.DATABASE_URL);
