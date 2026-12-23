@@ -1,3 +1,5 @@
+import type { Permission } from '@star-night/shared';
+
 export const site = {
   name: 'Star Night Camping',
   description: 'Camping gear rental, camping packages and tuk tuk safari bookings.',
@@ -8,3 +10,8 @@ export const mainNav = [
   { href: '/safaris', label: 'Tuk tuk safaris' },
   { href: '/packages', label: 'Packages' },
 ] as const;
+
+/** Add your admin pages here. Each person only sees the links their role may open. */
+export const adminNav: { href: string; label: string; permission: Permission }[] = [
+  { href: '/admin/customers', label: 'Customers', permission: 'customer:manage' },
+];

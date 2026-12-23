@@ -12,9 +12,15 @@ export const passwordSchema = z
   .regex(/\p{N}/u, 'Add a number')
   .regex(/[^\p{L}\p{N}\s]/u, 'Add a symbol, such as ! or ?');
 
+export const nameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Enter a name')
+  .max(100, 'Use at most 100 characters');
+
 /** There is no role here on purpose. A new account is always a customer. */
 export const registerSchema = z.object({
-  name: z.string().trim().min(1, 'Enter your name').max(100, 'Use at most 100 characters'),
+  name: nameSchema,
   email: emailSchema,
   password: passwordSchema,
 });
