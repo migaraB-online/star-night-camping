@@ -59,6 +59,16 @@ No Docker? Create your own Neon branch and put its URLs in `backend/.env`.
 | `npm run make-owner -- <email>` | Make an existing account an owner                  |
 | `npm run db:studio`             | Browse the database                                |
 
+## Website style
+
+The colours, fonts and shared sizes are in `frontend/src/app/globals.css`. Please use these instead of new ones:
+
+- Colours: `primary`, `muted` and the other shadcn names, or the brand colours `night`, `ridge`, `lake`, `mist`, `ice` and `snow`
+- `PageTitle` for the title of a page, and the `poster` class for other big titles
+- `wrap` for the page width
+- `dark` on the wrapper of a dark section, so buttons and text switch by themselves
+- The website has a light and a dark theme. The names above work in both, but check your page in each one
+
 ## Contributing
 
 - Work on a branch such as `feature/equipment-list` and open a pull request into `main`.

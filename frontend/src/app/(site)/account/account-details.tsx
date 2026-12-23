@@ -2,12 +2,13 @@
 
 import { useCurrentUser } from '@/components/auth/require-user';
 import { ResendVerifyEmail } from '@/components/auth/resend-verify-email';
+import { PageTitle } from '@/components/layout/page-title';
 
 export function AccountDetails() {
   const { name, email, emailVerified } = useCurrentUser();
   return (
-    <section className="mx-auto max-w-6xl px-4 py-16">
-      <h1 className="text-3xl font-semibold tracking-tight">Your account</h1>
+    <section className="wrap py-16">
+      <PageTitle>Your account</PageTitle>
       {!emailVerified && (
         <div className="mt-8 grid max-w-md gap-3 rounded-lg bg-accent p-4 text-sm text-accent-foreground">
           <p>

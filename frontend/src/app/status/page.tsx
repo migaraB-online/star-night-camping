@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { PageTitle } from '@/components/layout/page-title';
 import { SystemStatus } from './system-status';
 
 export const metadata: Metadata = { title: 'System status', robots: { index: false } };
@@ -7,8 +8,10 @@ export const metadata: Metadata = { title: 'System status', robots: { index: fal
 export default function StatusPage() {
   return (
     <main className="mx-auto max-w-md px-4 py-16">
-      <h1 className="mb-6 text-2xl font-semibold">System status</h1>
-      <SystemStatus />
+      <PageTitle>System status</PageTitle>
+      <div className="mt-8">
+        <SystemStatus />
+      </div>
     </main>
   );
 }
