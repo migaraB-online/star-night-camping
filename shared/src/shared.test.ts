@@ -3,10 +3,12 @@ import {
   ACCESS_MATRIX,
   accessScope,
   bookableRequestSchema,
+  customerDetailsSchema,
   emailSchema,
   formatMoney,
   moneySchema,
   paginationQuerySchema,
+  phoneSchema,
 } from './index.js';
 
 describe('access matrix', () => {
@@ -92,5 +94,29 @@ describe('pagination', () => {
   it('applies defaults and caps the page size', () => {
     expect(paginationQuerySchema.parse({})).toEqual({ page: 1, limit: 20 });
     expect(paginationQuerySchema.safeParse({ limit: '500' }).success).toBe(false);
+  });
+});
+
+describe('phone', () => {
+  it.each([
+    ['077 123 4567', '+94771234567'],
+    ['+94 77-123-4567', '+94771234567'],
+    ['0094771234567', '+94771234567'],
+    ['+44 (20) 7946 0958', '+442079460958'],
+  ])('saves %s as %s', (typed, saved) => {
+    expect(phoneSchema.parse(typed)).toBe(saved);
+    expect(phoneSchema.parse(saved)).toBe(saved);
+  });
+
+  it.each(['', '12345', '771234567', 'call me', '+94 77 123 4567 ext 9'])('refuses "%s"', (typed) =>
+    expect(phoneSchema.safeParse(typed).success).toBe(false),
+  );
+
+  it('can be left empty for a customer', () => {
+    const details = { name: 'Nimal', email: 'nimal@example.com' };
+    for (const phone of ['', '  ', null]) {
+      expect(customerDetailsSchema.parse({ ...details, phone }).phone).toBeNull();
+    }
+    expect(customerDetailsSchema.safeParse(details).success).toBe(false);
   });
 });

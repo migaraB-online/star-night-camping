@@ -31,7 +31,9 @@ Open http://localhost:23000/status to check that the website, API and database a
 
 The ports are high on purpose: Windows often reserves common ones such as 3000.
 
-To open the admin area, register on the website and then run `npm run make-owner -- you@example.com`.
+No real emails are sent yet. The API shows each one in its log, so look there for the links.
+
+To open the admin area, register on the website, confirm your email with the link in the log and then run `npm run make-owner -- you@example.com`. On a server that does not send emails yet, add `--confirm-email` to skip the link. Only do that for an account you registered yourself.
 
 For sample gear, run `npx tsx src/modules/equipment/sample-data.ts` in `backend`. It only works on a local database.
 
@@ -58,6 +60,17 @@ No Docker? Create your own Neon branch and put its URLs in `backend/.env`.
 | `npm run db:migrate`            | Create and apply a migration after a schema change |
 | `npm run make-owner -- <email>` | Make an existing account an owner                  |
 | `npm run db:studio`             | Browse the database                                |
+
+## Website style
+
+The colours, fonts and shared sizes are in `frontend/src/app/globals.css`. Please use these instead of new ones:
+
+- Colours: `primary`, `muted` and the other shadcn names, or the brand colours `night`, `ridge`, `lake`, `mist`, `ice` and `snow`
+- `PageTitle` for the title of a page, and the `poster` class for other big titles
+- `wrap` for the page width
+- `Pagination` under long lists. For a new admin page, add its link to `adminNav` in `frontend/src/lib/site.ts`
+- `dark` on the wrapper of a dark section, so buttons and text switch by themselves
+- The website has a light and a dark theme. The names above work in both, but check your page in each one
 
 ## Contributing
 

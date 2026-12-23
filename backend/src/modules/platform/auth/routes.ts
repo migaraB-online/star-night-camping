@@ -1,15 +1,29 @@
-import { registerSchema, type Session, signInSchema } from '@star-night/shared';
+import {
+  forgotPasswordSchema,
+  type Ok,
+  registerSchema,
+  resetPasswordSchema,
+  type Session,
+  signInSchema,
+  verifyEmailSchema,
+} from '@star-night/shared';
 import { type Response, Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { AppError } from '../../../lib/app-error.js';
 import { parseRequest } from '../../../lib/parse-request.js';
-import type { Database } from '../../../lib/prisma.js';
+import { currentUser } from '../access.js';
 import { register, signIn } from './auth.service.js';
 import { REFRESH_COOKIE, sessionCookies } from './cookies.js';
+import {
+  type EmailLinkOptions,
+  resetPassword,
+  sendResetLink,
+  sendVerifyEmail,
+  verifyEmail,
+} from './email-links.service.js';
 import { endSession, refreshSession, type SignedIn } from './sessions.js';
 
-export interface AuthOptions {
-  db: Database;
+export interface AuthOptions extends EmailLinkOptions {
   secureCookies: boolean;
 }
 
@@ -24,7 +38,8 @@ const perAddress = (limit: number) =>
       next(new AppError('RATE_LIMITED', 'Too many attempts. Please try again in 15 minutes.')),
   });
 
-export function authRouter({ db, secureCookies }: AuthOptions) {
+export function authRouter({ secureCookies, ...options }: AuthOptions) {
+  const { db } = options;
   const router = Router();
   const cookies = sessionCookies(secureCookies);
 
@@ -38,6 +53,10 @@ export function authRouter({ db, secureCookies }: AuthOptions) {
     await endSession(db, req.cookies[REFRESH_COOKIE]);
     res.status(201);
     start(res, signedIn);
+    // The account exists now. If this email fails, they can ask for another one.
+    sendVerifyEmail(options, signedIn.user).catch((error: unknown) =>
+      req.log.error({ err: error }, 'Could not send the confirm email'),
+    );
   });
 
   router.post('/auth/sign-in', perAddress(100), async (req, res) => {
@@ -59,6 +78,31 @@ export function authRouter({ db, secureCookies }: AuthOptions) {
     await endSession(db, req.cookies[REFRESH_COOKIE]);
     cookies.clear(res);
     res.json({ user: null } satisfies Session);
+  });
+
+  router.post('/auth/forgot-password', perAddress(30), (req, res) => {
+    const { email } = parseRequest(forgotPasswordSchema, req.body);
+    // Answer first, so neither the text nor the time shows whether the account exists.
+    res.json({ ok: true } satisfies Ok);
+    sendResetLink(options, email).catch((error: unknown) =>
+      req.log.error({ err: error }, 'Could not send the reset email'),
+    );
+  });
+
+  router.post('/auth/reset-password', perAddress(30), async (req, res) => {
+    await resetPassword(db, parseRequest(resetPasswordSchema, req.body), req.ip ?? '');
+    cookies.clear(res);
+    res.json({ ok: true } satisfies Ok);
+  });
+
+  router.post('/me/verify-email', async (req, res) => {
+    await verifyEmail(db, currentUser(req), parseRequest(verifyEmailSchema, req.body).token);
+    res.json({ ok: true } satisfies Ok);
+  });
+
+  router.post('/me/verify-email/resend', async (req, res) => {
+    await sendVerifyEmail(options, currentUser(req));
+    res.json({ ok: true } satisfies Ok);
   });
 
   router.get('/me', (req, res) => {
