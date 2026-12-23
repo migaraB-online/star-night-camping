@@ -31,9 +31,9 @@ Open http://localhost:23000/status to check that the website, API and database a
 
 The ports are high on purpose: Windows often reserves common ones such as 3000.
 
-No real emails are sent yet. The API shows each one in its log, so look there for the links.
+On your computer no real emails are sent. The API shows each one in its log, so look there for the links.
 
-To open the admin area, register on the website, confirm your email with the link in the log and then run `npm run make-owner -- you@example.com`. On a server that does not send emails yet, add `--confirm-email` to skip the link. Only do that for an account you registered yourself.
+To open the admin area, register on the website, confirm your email with the link in the log and then run `npm run make-owner -- you@example.com`. On a server that does not send emails, add `--confirm-email` to skip the link. Only do that for an account you registered yourself.
 
 No Docker? Create your own Neon branch and put its URLs in `backend/.env`.
 
@@ -69,6 +69,14 @@ The colours, fonts and shared sizes are in `frontend/src/app/globals.css`. Pleas
 - `AdminList` for an admin page with a search and a long list, such as the customers. For a new admin page, add its link to `adminNav` in `frontend/src/lib/site.ts`
 - `dark` on the wrapper of a dark section, so buttons and text switch by themselves
 - The website has a light and a dark theme. The names above work in both, but check your page in each one
+
+## Emails
+
+Call `queueEmail` from `backend/src/lib/email-queue.ts` in the same transaction as the change. The email goes out a moment later, and is tried again for almost a day when it fails, so it never breaks a booking.
+
+Keep secret links and codes out of the queue, because its text is saved in the database. Send those after the transaction with `sendEmail`, like the account emails do.
+
+Emails that could not be sent stay in the `QueuedEmail` table with the reason. To send real emails, set `RESEND_API_KEY` and `EMAIL_FROM` in `backend/.env`. Be careful: with your own domain they go to real people.
 
 ## Change history
 

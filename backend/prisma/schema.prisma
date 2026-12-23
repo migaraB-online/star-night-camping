@@ -72,6 +72,22 @@ model EmailToken {
   @@index([userId, purpose])
 }
 
+/// Emails waiting to be sent. Add one with queueEmail. A sent email is deleted.
+model QueuedEmail {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  to        String
+  subject   String
+  text      String
+  html      String?
+  tries     Int       @default(0)
+  /// Empty when we gave up. lastError says why.
+  nextTryAt DateTime? @default(now()) @db.Timestamptz(3)
+  lastError String?
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([nextTryAt])
+}
+
 /// One signed-in browser.
 model Session {
   id         String         @id @default(uuid(7)) @db.Uuid
