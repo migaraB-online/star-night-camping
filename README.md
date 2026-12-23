@@ -33,6 +33,8 @@ The ports are high on purpose: Windows often reserves common ones such as 3000.
 
 To open the admin area, register on the website and then run `npm run make-owner -- you@example.com`.
 
+For sample gear, run `npx tsx src/modules/equipment/sample-data.ts` in `backend`. It only works on a local database.
+
 No Docker? Create your own Neon branch and put its URLs in `backend/.env`.
 
 ## Folder structure
