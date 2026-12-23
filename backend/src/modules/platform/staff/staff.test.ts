@@ -223,6 +223,17 @@ describe('disable', () => {
 });
 
 describe('there is always an owner', () => {
+  it('nobody can change themselves by writing their id in capitals', async () => {
+    const other = await register('Other owner', 'OWNER');
+    const id = other.id.toUpperCase();
+    await setRole(id, 'STAFF', other.browser).expect(409);
+    await setActive(id, false, other.browser).expect(409);
+    const user = await db.user.findUniqueOrThrow({ where: { id: other.id } });
+    expect(user).toMatchObject({ role: 'OWNER', isActive: true });
+    // So it does not count as an active owner in the other tests.
+    await setActive(other.id, false).expect(200);
+  });
+
   it('nobody can disable themselves or change their own role', async () => {
     await setActive(owner.id, false).expect(409);
     await setRole(owner.id, 'STAFF').expect(409);

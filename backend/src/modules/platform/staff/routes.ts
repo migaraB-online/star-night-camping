@@ -16,7 +16,9 @@ import { allow, currentUser } from '../access.js';
 import { type EmailLinkOptions, sendStaffLink } from '../auth/email-links.service.js';
 import { addStaff, findInvited, listStaff, setStaffActive, setStaffRole } from './staff.service.js';
 
-const staffId = (req: Request) => parseRequest(z.object({ id: z.uuid() }), req.params).id;
+/** In small letters, like our own ids. The database also finds an id in capitals, but `===` does not. */
+const staffId = (req: Request) =>
+  parseRequest(z.object({ id: z.uuid().toLowerCase() }), req.params).id;
 
 export function staffRouter(options: EmailLinkOptions) {
   const { db } = options;
