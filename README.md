@@ -45,6 +45,15 @@ No Docker? Create your own Neon branch and put its URLs in `backend/.env`.
 | `backend/`  | Express API and database schema, one folder per module in `src/modules` |
 | `shared/`   | Zod schemas and types used by both                                      |
 
+## Staging
+
+Staging is our online test copy. It runs on Railway with a Neon database, and every merge to `main` goes there by itself. Use test data only.
+
+- `.railway/railway.ts` describes the two servers. A change to it takes effect after `railway config apply`, not after the merge.
+- The API has no public address. The website passes `/api` requests on to it (`frontend/src/proxy.ts`).
+- New migrations run before the new API version starts. If one fails, the old version stays online.
+- Database passwords are only in Railway.
+
 ## Commands
 
 | Command                         | What it does                                       |
@@ -75,7 +84,7 @@ The colours, fonts and shared sizes are in `frontend/src/app/globals.css`. Pleas
 
 Call `queueEmail` from `backend/src/lib/email-queue.ts` in the same transaction as the change. The email goes out a moment later, and is tried again for almost a day when it fails, so it never breaks a booking.
 
-Keep secret links and codes out of the queue, because its text is saved in the database. Send those after the transaction with `sendEmail`, like the account emails do.
+Keep secret links and codes out of the queue, because its text is saved in the database. Send those after the transaction with `sendEmail`, like the account emails do. If you answer the request first, wrap the send in `inBackground`, so a server that is stopping waits for it.
 
 Emails that could not be sent stay in the `QueuedEmail` table with the reason. To send real emails, set `RESEND_API_KEY` and `EMAIL_FROM` in `backend/.env`. Be careful: with your own domain they go to real people.
 
