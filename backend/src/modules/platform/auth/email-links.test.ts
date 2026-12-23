@@ -143,8 +143,8 @@ describe('reset password', () => {
     for (let round = 0; round < 10; round++) {
       await db.emailToken.deleteMany({ where: { userId: id } });
       const tokens = [
-        await createLinkToken(db, id, 'RESET_PASSWORD'),
-        await createLinkToken(db, id, 'RESET_PASSWORD'),
+        await createLinkToken(db, { id, email }, 'RESET_PASSWORD'),
+        await createLinkToken(db, { id, email }, 'RESET_PASSWORD'),
       ];
       const results = await Promise.allSettled(
         tokens.map((token) =>

@@ -4,7 +4,7 @@ import { AppError } from '../../../lib/app-error.js';
 import type { SendEmail } from '../../../lib/mailer.js';
 import type { Database } from '../../../lib/prisma.js';
 import { clearAttempts } from './attempts.js';
-import { claimLink, createLinkToken, findLinkOwner } from './email-links.js';
+import { claimLink, createLinkToken, findLinkOwner, STAFF_LINK_LIFETIME } from './email-links.js';
 import { endAllSessions } from './sessions.js';
 
 export interface EmailLinkOptions {
@@ -25,7 +25,7 @@ export async function sendVerifyEmail(
   user: CurrentUser,
 ): Promise<void> {
   if (user.emailVerified) return;
-  const token = await createLinkToken(db, user.id, 'VERIFY_EMAIL');
+  const token = await createLinkToken(db, user, 'VERIFY_EMAIL');
   if (!token) {
     throw new AppError(
       'RATE_LIMITED',
@@ -66,7 +66,7 @@ export async function sendResetLink(
 ): Promise<void> {
   const user = await db.user.findUnique({ where: { email } });
   if (!user?.isActive) return;
-  const token = await createLinkToken(db, user.id, 'RESET_PASSWORD');
+  const token = await createLinkToken(db, user, 'RESET_PASSWORD');
   if (!token) return;
   await sendEmail({
     to: user.email,
@@ -79,6 +79,29 @@ ${link(webUrl, 'reset-password', token)}
 
 It works once, for 1 hour. If you did not ask for this, you can ignore this email.`,
   });
+}
+
+/** Lets new staff choose their password. Returns false when they were sent too many links already. */
+export async function sendStaffLink(
+  { db, sendEmail, webUrl }: EmailLinkOptions,
+  member: { id: string; email: string },
+): Promise<boolean> {
+  const token = await createLinkToken(db, member, 'RESET_PASSWORD', STAFF_LINK_LIFETIME);
+  if (!token) return false;
+  await sendEmail({
+    to: member.email,
+    subject: 'You were added to the team',
+    text: `Hello,
+
+You now have a staff account for Star Night Camping. Open this link to choose your password:
+
+${link(webUrl, 'reset-password', token)}
+
+It works once, for 3 days. After that, use "Forgot your password?" on the sign-in page. If you had a customer account with this email, its old password no longer works.
+
+If you do not work with us, you can ignore this email.`,
+  });
+  return true;
 }
 
 export async function resetPassword(
