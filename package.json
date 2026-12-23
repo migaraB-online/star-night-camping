@@ -16,8 +16,8 @@
     "dev": "npm run build:shared && concurrently -k -n shared,api,web -c gray,blue,green \"npm run dev -w shared\" \"npm run dev -w backend\" \"npm run dev -w frontend\"",
     "build": "npm run build:shared && npm run build -w backend && npm run build -w frontend",
     "build:shared": "npm run build -w shared",
-    "lint": "eslint shared backend && npm run lint -w frontend",
-    "typecheck": "npm run build:shared && npm run typecheck -w backend && npm run typecheck -w frontend",
+    "lint": "eslint shared backend .railway && npm run lint -w frontend",
+    "typecheck": "npm run build:shared && tsc -p .railway && npm run typecheck -w backend && npm run typecheck -w frontend",
     "test": "npm run build:shared && npm run test -w shared && npm run test -w backend",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -38,6 +38,7 @@
     "concurrently": "^10.1.0",
     "eslint": "^9.39.0",
     "prettier": "^3.10.0",
+    "railway": "^3.26.0",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.0"
   }

@@ -1,0 +1,64 @@
+import { defineRailway, github, project, service } from 'railway/iac';
+
+// The staging servers. After changing this file, run `railway config plan` to see what would change
+// and `railway config apply` to do it. Merging alone does not apply it.
+const repo = github('migaraB-online/star-night-camping', { branch: 'main' });
+// Close to Sri Lanka. The Neon database must be in Singapore too, or every page gets slow.
+const region = { 'asia-southeast1-eqsg3a': 1 };
+const sharedFiles = [
+  'shared/**',
+  'package.json',
+  'package-lock.json',
+  'tsconfig.base.json',
+  '.nvmrc',
+];
+
+export default defineRailway((ctx) => {
+  if (!ctx.isEnvironment('staging')) {
+    throw new Error('This file is only for staging. Run `railway environment staging` first.');
+  }
+
+  // Has no public address. Visitors reach it through the website.
+  const api = service('api', {
+    source: repo,
+    build: {
+      buildCommand: 'npm run build:shared && npm run build -w backend',
+      watchPatterns: ['backend/**', ...sharedFiles],
+    },
+    preDeploy: 'npm run db:deploy',
+    // Not through npm, so the server is told to stop and can finish its open requests first.
+    start: 'exec node backend/dist/server.js',
+    healthcheck: '/api/v1/health',
+    replicas: region,
+    env: {
+      NODE_ENV: 'production',
+      PORT: '8080',
+      RAILWAY_DEPLOYMENT_DRAINING_SECONDS: '12',
+      WEB_ORIGINS: 'https://${{web.RAILWAY_PUBLIC_DOMAIN}}',
+    },
+  });
+
+  const web = service('web', {
+    source: repo,
+    build: {
+      buildCommand: 'npm run build:shared && npm run build -w frontend',
+      watchPatterns: ['frontend/**', ...sharedFiles],
+    },
+    start: 'exec node node_modules/next/dist/bin/next start frontend',
+    healthcheck: '/',
+    replicas: region,
+    env: {
+      PORT: '8080',
+      NEXT_PUBLIC_API_URL: 'https://${{RAILWAY_PUBLIC_DOMAIN}}',
+      API_INTERNAL_URL: 'http://${{api.RAILWAY_PRIVATE_DOMAIN}}:${{api.PORT}}',
+      RAILWAY_DEPLOYMENT_DRAINING_SECONDS: '12',
+      HIDE_FROM_SEARCH: 'true',
+    },
+  });
+
+  return project('star-night-camping', {
+    // Secrets are typed into Railway and never kept here.
+    variables: { ignore: ['api/DATABASE_URL', 'api/DIRECT_URL'] },
+    resources: [api, web],
+  });
+});
