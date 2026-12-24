@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../../test/app.js';
-import { getSlotQuote } from './slots.service.js';
+import { checkSlotAvailability, getSlotQuote } from './slots.service.js';
 
 const clear = async () => {
   await db.safariSlot.deleteMany();
