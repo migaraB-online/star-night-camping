@@ -46,4 +46,13 @@ describe('loadEnv', () => {
       expect(loadEnv({ ...valid, RESEND_API_KEY: 'key', EMAIL_FROM }).EMAIL_FROM).toBe(EMAIL_FROM);
     },
   );
+
+  it('checks the Cloudinary address and never repeats it in the error', () => {
+    expect(loadEnv({ ...valid, CLOUDINARY_URL: '' }).CLOUDINARY_URL).toBeUndefined();
+    const CLOUDINARY_URL = 'cloudinary://123:abc_D-e@camp';
+    expect(loadEnv({ ...valid, CLOUDINARY_URL }).CLOUDINARY_URL).toBe(CLOUDINARY_URL);
+    const wrong = () => loadEnv({ ...valid, CLOUDINARY_URL: '123:my-secret' });
+    expect(wrong).toThrow(/CLOUDINARY_URL/);
+    expect(wrong).not.toThrow(/my-secret/);
+  });
 });

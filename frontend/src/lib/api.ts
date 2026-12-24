@@ -54,8 +54,10 @@ export async function api<T extends z.ZodType>(
       ...init,
       credentials: 'include',
       ...(body !== undefined && {
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        // A file is sent as it is. Everything else is JSON.
+        ...(body instanceof Blob
+          ? { body }
+          : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
       }),
     });
 

@@ -5,6 +5,7 @@ import { startEmailQueue } from './lib/email-queue.js';
 import { createLogger } from './lib/logger.js';
 import { createMailer, withRetries } from './lib/mailer.js';
 import { createPrisma } from './lib/prisma.js';
+import { createFileStorage } from './modules/equipment/uploads/file-storage.js';
 
 const env = loadEnv();
 const logger = createLogger(env.LOG_LEVEL);
@@ -17,6 +18,7 @@ const app = createApp({
   logger,
   db: prisma,
   sendEmail: withRetries(sendEmail),
+  files: createFileStorage(env),
   checkDatabase: () => prisma.$queryRaw`SELECT 1`,
 });
 
