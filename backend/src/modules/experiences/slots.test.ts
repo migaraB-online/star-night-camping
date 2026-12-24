@@ -34,3 +34,26 @@ describe('getSlotQuote', () => {
     await expect(getSlotQuote(db, id, 3)).rejects.toThrow('not available');
   });
 });
+
+
+describe('checkSlotAvailability', () => {
+  const request = (id: string) => ({
+    type: 'SAFARI_SLOT' as const,
+    id,
+    start: '2099-01-01T03:00:00.000Z',
+    end: '2099-01-01T05:00:00.000Z',
+    qty: 3,
+  });
+
+  it('shows the seats left', async () => {
+    const { id } = await addSlot('2099-01-01T03:00:00Z');
+    const result = await checkSlotAvailability(db, request(id), async () => 5);
+    expect(result).toEqual({ available: true, remaining: 7 });
+  });
+
+  it('refuses a full slot', async () => {
+    const { id } = await addSlot('2099-01-01T03:00:00Z');
+    const result = await checkSlotAvailability(db, request(id), async () => 12);
+    expect(result).toEqual({ available: false, remaining: 0 });
+  });
+});
