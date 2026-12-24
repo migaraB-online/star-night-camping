@@ -57,8 +57,17 @@ export default defineRailway((ctx) => {
   });
 
   return project('star-night-camping', {
-    // Secrets are typed into Railway and never kept here.
-    variables: { ignore: ['api/DATABASE_URL', 'api/DIRECT_URL', 'api/CLOUDINARY_URL'] },
+    // These are typed into Railway and never kept here. Add every new one to this list, or the next
+    // `railway config apply` can remove it.
+    variables: {
+      ignore: [
+        'api/DATABASE_URL',
+        'api/DIRECT_URL',
+        'api/CLOUDINARY_URL',
+        'api/RESEND_API_KEY',
+        'api/EMAIL_FROM',
+      ],
+    },
     resources: [api, web],
   });
 });
