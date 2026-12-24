@@ -1,4 +1,10 @@
-import type { Availability, BookableRef, BookableRequest, Quote } from '@star-night/shared';
+import type {
+  Availability,
+  BookableRef,
+  BookableRequest,
+  Quote,
+  UploadedPhoto,
+} from '@star-night/shared';
 import type { Transaction } from '../lib/prisma.js';
 
 /**
@@ -31,6 +37,21 @@ export type GetReservedQuantity = (
  * as completed, and holds the `stockKey` lock so nobody counts the stock halfway.
  */
 export type RemoveSoldStock = (db: Transaction, item: { id: string; qty: number }) => Promise<void>;
+
+/**
+ * Implemented by the equipment module. Routes get it as `files` from createApp. Check the file with
+ * `receivedFile` before saving it.
+ */
+export interface FileStorage {
+  /** Product photos. Anyone can open them. */
+  savePhoto(data: Buffer): Promise<UploadedPhoto>;
+  /** The address of a photo, never wider than `width`. */
+  photoUrl(fileId: string, width?: number): string;
+  /** Payment slips are private. Returns the id to save with the payment. */
+  saveSlip(data: Buffer): Promise<string>;
+  /** Opens a slip for 5 minutes. Check who is asking first: anyone with the link can use it. */
+  slipLink(fileId: string): string;
+}
 
 /**
  * What to lock before checking stock. Renting and buying use the same shelf,

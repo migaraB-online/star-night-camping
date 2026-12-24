@@ -3,6 +3,7 @@ import { createApp } from '../src/app.js';
 import { createLogger } from '../src/lib/logger.js';
 import type { Email } from '../src/lib/mailer.js';
 import { createPrisma } from '../src/lib/prisma.js';
+import { createFileStorage } from '../src/modules/equipment/uploads/file-storage.js';
 
 export const origin = 'http://localhost:23000';
 export const logger = createLogger('silent');
@@ -19,6 +20,7 @@ export const buildApp = (options: Partial<Parameters<typeof createApp>[0]> = {})
     sendEmail: async (email) => {
       outbox.push(email);
     },
+    files: createFileStorage({}),
     checkDatabase: async () => undefined,
     ...options,
   });

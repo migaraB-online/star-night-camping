@@ -31,6 +31,10 @@ const envSchema = z
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     RESEND_API_KEY: optional,
     EMAIL_FROM: optional,
+    CLOUDINARY_URL: optional.refine(
+      (value) => !value || /^cloudinary:\/\/\w+:[\w-]+@[\w-]+$/.test(value),
+      'Must look like cloudinary://key:secret@cloud-name',
+    ),
   })
   .refine((env) => !env.RESEND_API_KEY || isSender(env.EMAIL_FROM), {
     path: ['EMAIL_FROM'],
