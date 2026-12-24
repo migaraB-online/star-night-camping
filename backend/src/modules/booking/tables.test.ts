@@ -145,4 +145,26 @@ describe('changeBookingStatus', () => {
       expect(await history(id)).toHaveLength(1);
     }
   });
+
+  it('counts only the first when a slip is uploaded twice at the same moment', async () => {
+    const { id: bookingId } = await addBooking();
+    // Both save their payment before either changes the status, so they really meet.
+    let saved = 0;
+    let release = () => {};
+    const bothSaved = new Promise<void>((resolve) => (release = resolve));
+    const upload = () =>
+      db.$transaction(async (tx) => {
+        await tx.payment.create({
+          data: { bookingId, method: 'BANK_TRANSFER', amount: 1650, slipFileId: randomUUID() },
+        });
+        if (++saved === 2) release();
+        await bothSaved;
+        await changeBookingStatus(tx, { bookingId, to: 'PAYMENT_UPLOADED', userId: null });
+      });
+    const results = await Promise.allSettled([upload(), upload()]);
+    const failed = results.filter(({ status }) => status === 'rejected');
+    expect(failed).toMatchObject([{ reason: { code: 'CONFLICT' } }]);
+    expect(await db.payment.count({ where: { bookingId } })).toBe(1);
+    expect(await history(bookingId)).toHaveLength(1);
+  });
 });

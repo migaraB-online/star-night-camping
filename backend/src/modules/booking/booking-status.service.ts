@@ -20,7 +20,9 @@ export async function changeBookingStatus(
   { bookingId, to, userId, reason }: StatusChange,
 ): Promise<Booking> {
   // Two changes at the same moment take turns, so the second one sees the new status.
-  await tx.$queryRaw`SELECT 1 FROM "Booking" WHERE "id" = ${bookingId}::uuid FOR UPDATE`;
+  // NO KEY, because saving a payment first already locks the booking a little. With a plain
+  // FOR UPDATE, two uploads would block each other and one would fail with a deadlock.
+  await tx.$queryRaw`SELECT 1 FROM "Booking" WHERE "id" = ${bookingId}::uuid FOR NO KEY UPDATE`;
   const booking = await tx.booking.findUnique({ where: { id: bookingId } });
   if (!booking) throw new AppError('NOT_FOUND', 'This booking was not found');
   const { status: from, paymentMethod } = booking;
