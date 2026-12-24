@@ -21,3 +21,33 @@ export const STOCK_HOLDING_STATUSES = [
   'PAYMENT_UPLOADED',
   'CONFIRMED',
 ] as const satisfies readonly BookingStatus[];
+
+export const paymentMethodSchema = z.enum(['BANK_TRANSFER', 'CASH']);
+export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
+
+type NextStatuses = Record<BookingStatus, readonly BookingStatus[]>;
+
+const afterConfirming = {
+  CONFIRMED: ['COMPLETED', 'CANCELLED'],
+  COMPLETED: [],
+  CANCELLED: [],
+  EXPIRED: [],
+} as const;
+
+/** Cash is paid at the location, so it has no slip and never expires. */
+const NEXT_STATUSES: Record<PaymentMethod, NextStatuses> = {
+  BANK_TRANSFER: {
+    PENDING: ['PAYMENT_UPLOADED', 'CANCELLED', 'EXPIRED'],
+    PAYMENT_UPLOADED: ['CONFIRMED', 'PENDING', 'CANCELLED'],
+    ...afterConfirming,
+  },
+  CASH: {
+    PENDING: ['CONFIRMED', 'CANCELLED'],
+    PAYMENT_UPLOADED: [],
+    ...afterConfirming,
+  },
+};
+
+/** Whether a booking may go from one status to the other. */
+export const canChangeStatus = (method: PaymentMethod, from: BookingStatus, to: BookingStatus) =>
+  NEXT_STATUSES[method][from].includes(to);
