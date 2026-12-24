@@ -30,6 +30,9 @@ model User {
   sessions        Session[]
   emailTokens     EmailToken[]
   auditLogs       AuditLog[]
+  bookings        Booking[]
+  bookingEvents   BookingEvent[]
+  reviewedPayments Payment[]
 }
 
 /// Who changed what. The database refuses to change or delete a row. Add rows with recordAudit.
@@ -82,6 +85,7 @@ model Settings {
   /// [{ days, percent }], see refundRuleSchema in shared
   refundRules    Json
   createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  bookings       Booking[]
 }
 
 /// Emails waiting to be sent. Add one with queueEmail. A sent email is deleted.
@@ -261,4 +265,130 @@ model ExtraService {
   archivedAt DateTime? @db.Timestamptz(3)
   createdAt  DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+// Booking module (Hirusha). Money is whole rupees. Bookings are never deleted.
+
+/// The same values as bookingStatusSchema in shared
+enum BookingStatus {
+  PENDING
+  PAYMENT_UPLOADED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+/// The same values as bookableTypeSchema in shared
+enum BookableType {
+  EQUIPMENT_RENTAL
+  SAFARI_SLOT
+  PACKAGE
+  EXTRA
+  EQUIPMENT_SALE
+}
+
+/// Cash is paid at the location.
+enum PaymentMethod {
+  BANK_TRANSFER
+  CASH
+}
+
+enum PaymentStatus {
+  WAITING
+  APPROVED
+  REJECTED
+}
+
+model Booking {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  /// What the customer sees and writes on the bank transfer
+  reference     String         @unique
+  /// Made by the website, one for each checkout, so clicking twice makes one booking
+  checkoutKey   String         @unique @db.Uuid
+  /// Change it with changeBookingStatus, which also writes the history.
+  status        BookingStatus  @default(PENDING)
+  /// Empty for someone without an account
+  userId        String?        @db.Uuid
+  user          User?          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  /// As they were when booking
+  customerName  String
+  customerEmail String
+  customerPhone String?
+  paymentMethod PaymentMethod
+  /// Everything in the booking, without the deposit
+  total         Int
+  /// Given back later, so it is not income. The customer pays total + deposit.
+  deposit       Int
+  /// The rules this booking was made with
+  settingsId    Int
+  settings      Settings       @relation(fields: [settingsId], references: [id])
+  /// After this a PENDING booking holds no stock. Always empty for cash.
+  holdExpiresAt DateTime?      @db.Timestamptz(3)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+  lines         BookingLine[]
+  events        BookingEvent[]
+  payments      Payment[]
+
+  @@index([userId])
+  @@index([customerEmail])
+  @@index([status, holdExpiresAt])
+}
+
+/// One thing in a booking. The name and prices are copies, so later changes do not touch them.
+model BookingLine {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  bookingId     String       @db.Uuid
+  booking       Booking      @relation(fields: [bookingId], references: [id])
+  type          BookableType
+  /// The gear, slot, package or extra. Each type has its own table, so the database cannot check it.
+  refId         String       @db.Uuid
+  nameAtBooking String
+  /// Both are empty for a sale. The end is not included, so the next booking may start then.
+  start         DateTime?    @db.Timestamptz(3)
+  end           DateTime?    @db.Timestamptz(3)
+  qty           Int
+  unitPrice     Int
+  total         Int
+
+  @@index([bookingId])
+  @@index([type, refId])
+}
+
+/// The history of a booking. Every status change adds a row.
+model BookingEvent {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  bookingId  String         @db.Uuid
+  booking    Booking        @relation(fields: [bookingId], references: [id])
+  /// Empty when the booking was made
+  fromStatus BookingStatus?
+  toStatus   BookingStatus
+  /// Empty for a scheduled job or someone without an account
+  userId     String?        @db.Uuid
+  user       User?          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  reason     String?
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([bookingId, createdAt])
+}
+
+/// A bank slip waits until staff check it. Cash is written down by staff, so it is approved at once.
+model Payment {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  bookingId    String        @db.Uuid
+  booking      Booking       @relation(fields: [bookingId], references: [id])
+  method       PaymentMethod
+  status       PaymentStatus @default(WAITING)
+  amount       Int
+  /// The name of the slip in the private file storage. Empty for cash.
+  slipFileId   String?       @unique
+  /// Who approved or rejected the slip, or took the cash
+  reviewedById String?       @db.Uuid
+  reviewedBy   User?         @relation(fields: [reviewedById], references: [id], onDelete: Restrict)
+  reviewedAt   DateTime?     @db.Timestamptz(3)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([bookingId])
+  @@index([status, createdAt])
 }
