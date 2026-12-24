@@ -1,0 +1,36 @@
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { db } from '../../../test/app.js';
+import { getSlotQuote } from './slots.service.js';
+
+const clear = async () => {
+  await db.safariSlot.deleteMany();
+  await db.safariRoute.deleteMany();
+};
+beforeEach(clear);
+afterAll(async () => {
+  await clear();
+  await db.$disconnect();
+});
+
+const addSlot = (startsAt: string) =>
+  db.safariSlot.create({
+    data: {
+      startsAt: new Date(startsAt),
+      endsAt: new Date(Date.parse(startsAt) + 2 * 60 * 60 * 1000),
+      seats: 12,
+      price: 4000,
+      route: { create: { name: 'Test route', details: 'Lagoon', pickupPoints: ['Beach'] } },
+    },
+  });
+
+describe('getSlotQuote', () => {
+  it('multiplies the slot price by the guests', async () => {
+    const { id } = await addSlot('2099-01-01T03:00:00Z');
+    expect((await getSlotQuote(db, id, 3)).total).toBe(12000);
+  });
+
+  it('refuses a slot in the past', async () => {
+    const { id } = await addSlot('2020-01-01T03:00:00Z');
+    await expect(getSlotQuote(db, id, 3)).rejects.toThrow('not available');
+  });
+});
