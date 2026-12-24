@@ -35,7 +35,6 @@ describe('getSlotQuote', () => {
   });
 });
 
-
 describe('checkSlotAvailability', () => {
   const request = (id: string) => ({
     type: 'SAFARI_SLOT' as const,
