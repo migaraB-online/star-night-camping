@@ -13,6 +13,7 @@ import { checkOrigin } from './middleware/check-origin.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
 import { loadUser } from './middleware/load-user.js';
 import { bookingRouter } from './modules/booking/routes.js';
+import type { FileStorage } from './modules/contracts.js';
 import { equipmentRouter } from './modules/equipment/routes.js';
 import { experiencesRouter } from './modules/experiences/routes.js';
 import { healthRouter } from './modules/health.js';
@@ -24,11 +25,12 @@ interface AppDependencies {
   logger: Logger;
   db: Database;
   sendEmail: SendEmail;
+  files: FileStorage;
   checkDatabase: () => Promise<unknown>;
 }
 
 /** Builds the app without starting it, so tests can use it directly. */
-export function createApp({ env, logger, db, sendEmail, checkDatabase }: AppDependencies) {
+export function createApp({ env, logger, db, sendEmail, files, checkDatabase }: AppDependencies) {
   const app = express();
 
   // In production one proxy sits in front of the app and sets the real client IP.
@@ -69,7 +71,7 @@ export function createApp({ env, logger, db, sendEmail, checkDatabase }: AppDepe
       webUrl: env.WEB_ORIGINS[0] ?? '',
       secureCookies: env.NODE_ENV === 'production',
     }),
-    equipmentRouter,
+    equipmentRouter({ files }),
     experiencesRouter,
     bookingRouter,
   );

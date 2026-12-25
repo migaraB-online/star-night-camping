@@ -1,6 +1,7 @@
 import { hash } from '@node-rs/argon2';
 import {
   type AddStaffInput,
+  type CustomerFound,
   type StaffList,
   type StaffMember,
   type StaffQuery,
@@ -83,11 +84,12 @@ async function lockMember(tx: Transaction, ownerId: string, id: string): Promise
 /**
  * Adds a new account, or turns a customer account into one for staff. Either way nobody can sign in
  * until they choose a password from the link: a customer account with this email may have been made
- * by someone else, who would know its password.
+ * by someone else, who would know its password. This cannot be undone and the email may have a typing
+ * mistake, so a customer account only changes after the owner agreed.
  */
 export async function addStaff(
   db: Database,
-  { name, email }: AddStaffInput,
+  { name, email, confirmCustomer }: AddStaffInput,
   ownerId: string,
 ): Promise<StaffMember> {
   const passwordHash = await hash(newSecret());
@@ -100,6 +102,12 @@ export async function addStaff(
       }
       if (before && !before.isActive) {
         throw new AppError('CONFLICT', 'This customer is disabled. Enable the account first.');
+      }
+      if (before && !confirmCustomer) {
+        throw new AppError('CONFLICT', 'This email belongs to a customer. Please confirm first.', {
+          reason: 'IS_CUSTOMER',
+          customerName: before.name,
+        } satisfies CustomerFound);
       }
       if (before) {
         await endAllSessions(tx, before.id);

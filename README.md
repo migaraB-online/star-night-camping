@@ -90,6 +90,16 @@ Keep secret links and codes out of the queue, because its text is saved in the d
 
 Emails that could not be sent stay in the `QueuedEmail` table with the reason. To send real emails, set `RESEND_API_KEY` and `EMAIL_FROM` in `backend/.env`. Be careful: with your own domain they go to real people.
 
+## Photos and payment slips
+
+Files are kept on Cloudinary. Set `CLOUDINARY_URL` in `backend/.env` to try it. Without it the rest of the API still works. Files can be up to 5 MB, and the API looks inside them to check the real type.
+
+- Product photos: call `uploadPhoto` from `frontend/src/features/equipment/upload-photo.ts` and save the `fileId` with your product. `files.photoUrl(fileId, width)` in the API gives the address to show.
+- Payment slips: in your route, add `receiveFile` after the permission check, then call `files.saveSlip(receivedFile(req, SLIP_TYPES))` and save the id. Both helpers are in `backend/src/modules/equipment/uploads/receive-file.ts`.
+- Slips are private. `files.slipLink(id)` gives a link that works for 5 minutes. Check `payment:review` before you make one, and never save or log the link.
+
+`files` comes from `createApp`. Pass it to your router like `equipmentRouter` does.
+
 ## Business settings
 
 The owner can change the hold time, the smallest advance, the deposit and the refund rules. Never write these numbers in the code. When you make a booking, call `getSettings` from `backend/src/modules/platform/settings/settings.service.ts` in the same transaction and save its `id` with the booking. Later, read the rules of that booking with `getSettingsById`, because a change only affects new bookings. Saved rules can never be edited or deleted, not even in the database. `refundPercent` in shared works out how much a cancelled booking gives back. The website reads the rules from `GET /api/v1/settings`.
