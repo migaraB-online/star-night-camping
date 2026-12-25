@@ -3,6 +3,7 @@ import type { Role, StaffMember } from '@star-night/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp, db, origin, outbox } from '../../../../test/app.js';
+import { backgroundDone } from '../../../lib/background.js';
 import { createLinkToken } from '../auth/email-links.js';
 import { setStaffActive, setStaffRole } from './staff.service.js';
 
@@ -12,7 +13,8 @@ const newPassword = 'Morning-sun-43';
 const staffUrl = '/api/v1/admin/staff';
 
 const register = async (name: string, role?: Role, email = `${randomUUID()}@example.com`) => {
-  const browser = request.agent(app);
+  // Their own app, so the limit for new accounts is not used up by the other tests.
+  const browser = request.agent(buildApp());
   const res = await browser
     .post('/api/v1/auth/register')
     .send({ name, email, password })
@@ -38,6 +40,8 @@ afterAll(() => db.$disconnect());
 
 const add = (name = word, address = email) =>
   owner.browser.post(staffUrl).send({ name, email: address });
+const addCustomer = (name = word, address = email) =>
+  owner.browser.post(staffUrl).send({ name, email: address, confirmCustomer: true });
 const added = async () => (await add().expect(201)).body.member as StaffMember;
 const setRole = (id: string, role: string, browser = owner.browser) =>
   browser.put(`${staffUrl}/${id}/role`).send({ role });
@@ -56,6 +60,11 @@ const links = (address = email) =>
     .map(({ text }) => text.split(`${origin}/reset-password#`)[1]?.split('\n')[0] ?? '');
 const choosePassword = (token = links().at(-1)) =>
   request(app).post('/api/v1/auth/reset-password').send({ token, password: newPassword });
+/** Waits for the link too, which is made after the answer. */
+const askForReset = async () => {
+  await request(app).post('/api/v1/auth/forgot-password').send({ email }).expect(200);
+  await backgroundDone();
+};
 const history = (id: string) =>
   db.auditLog.findMany({ where: { entityId: id }, orderBy: { id: 'asc' } });
 
@@ -107,11 +116,62 @@ describe('add', () => {
     expect(link.expiresAt.getTime() - link.createdAt.getTime()).toBeCloseTo(3 * 86_400_000, -4);
   });
 
-  it('turns a customer into staff, and the old password and sessions stop working', async () => {
+  it('asks first when the email belongs to a customer, and changes nothing', async () => {
     const customer = await register(word, undefined, email);
-    await request(app).post('/api/v1/auth/forgot-password').send({ email }).expect(200);
-    const { id } = await added();
+    await askForReset();
+    const account = () =>
+      db.user.findUniqueOrThrow({
+        where: { id: customer.id },
+        include: { sessions: true, emailTokens: true },
+      });
+    const before = await account();
+    expect(before.sessions).toHaveLength(1);
+    expect(before.emailTokens.map(({ usedAt }) => usedAt)).toEqual([null, null]);
+
+    for (const body of [{}, { confirmCustomer: false }]) {
+      const res = await owner.browser
+        .post(staffUrl)
+        .send({ name: 'Someone new', email, ...body })
+        .expect(409);
+      expect(res.body.error).toMatchObject({
+        code: 'CONFLICT',
+        details: { reason: 'IS_CUSTOMER', customerName: word },
+      });
+    }
+
+    expect(await account()).toEqual(before);
+    expect(await history(customer.id)).toEqual([]);
+    expect(links()).toHaveLength(0);
+    await customer.browser.get('/api/v1/me').expect(200);
+    await signIn(password).expect(200);
+  });
+
+  it('never changes a customer who registers at the same moment', async () => {
+    const other = buildApp();
+    for (let round = 0; round < 10; round++) {
+      const address = `${round}-${email}`;
+      const [res, registered] = await Promise.all([
+        add('New staff', address),
+        request(other).post('/api/v1/auth/register').send({ name: word, email: address, password }),
+      ]);
+      expect([res.status, registered.status].sort()).toEqual([201, 409]);
+      const user = await db.user.findUniqueOrThrow({ where: { email: address } });
+      expect(user).toMatchObject(
+        registered.status === 201
+          ? { role: 'CUSTOMER', name: word }
+          : { role: 'STAFF', name: 'New staff' },
+      );
+    }
+  });
+
+  it('turns a customer into staff after a yes, and the old password and sessions stop working', async () => {
+    const customer = await register(word, undefined, email);
+    await askForReset();
+    const res = await addCustomer().expect(201);
+    expect(res.body.linkSent).toBe(true);
+    const id: string = res.body.member.id;
     expect(id).toBe(customer.id);
+    expect(await db.emailToken.count({ where: { userId: id, usedAt: null } })).toBe(1);
 
     // Someone else may have registered this email first and know the password.
     await customer.browser.get('/api/v1/me').expect(401);
@@ -127,11 +187,17 @@ describe('add', () => {
   it('refuses someone who is already on the team, a disabled customer and wrong values', async () => {
     await added();
     await add().expect(409);
+    await addCustomer().expect(409);
     await add('Owner again', owner.email).expect(409);
+    await addCustomer('Owner again', owner.email).expect(409);
 
     const disabled = await register('Disabled');
     await db.user.update({ where: { id: disabled.id }, data: { isActive: false } });
-    await add('X', disabled.email).expect(409);
+    for (const send of [add, addCustomer]) {
+      const res = await send('X', disabled.email).expect(409);
+      expect(res.body.error.message).toContain('disabled');
+      expect(res.body.error.details).toBeUndefined();
+    }
     expect(links(disabled.email)).toHaveLength(0);
 
     await add(' ').expect(400);

@@ -1,6 +1,7 @@
 import {
   addedStaffSchema,
   type AddStaffInput,
+  customerFoundSchema,
   okSchema,
   staffListSchema,
   type StaffMember,
@@ -9,7 +10,7 @@ import {
   type TeamRole,
 } from '@star-night/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 
 const staffKey = 'staff';
 
@@ -36,6 +37,10 @@ export const useAddStaff = () =>
   useStaffChange((body: AddStaffInput) =>
     api('/admin/staff', addedStaffSchema, { method: 'POST', body }),
   );
+
+/** The customer who already uses this email, when the API asks to confirm first. */
+export const customerFound = (error: Error | null) =>
+  error instanceof ApiError ? customerFoundSchema.safeParse(error.details).data : undefined;
 
 export const useSetStaffRole = ({ id }: StaffMember) =>
   useStaffChange((body: { role: TeamRole }) =>
