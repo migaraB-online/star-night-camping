@@ -27,3 +27,10 @@ describe('extras', () => {
     expect((await checkExtraAvailability(db, id)).available).toBe(false);
   });
 });
+
+describe('extra name', () => {
+  it('returns the name from the table', async () => {
+    const { id } = await addExtra();
+    expect((await getExtraQuote(db, id, 1)).name).toBe('BBQ dinner');
+  });
+});

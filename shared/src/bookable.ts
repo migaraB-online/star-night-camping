@@ -47,6 +47,7 @@ export type Availability = z.infer<typeof availabilitySchema>;
 
 /** No deposit here: it is a share of the whole bill, so the booking module works it out. */
 export const quoteSchema = z.object({
+  name: z.string().min(1),
   unitPrice: moneySchema,
   total: moneySchema,
   currency: z.literal(CURRENCY),

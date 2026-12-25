@@ -8,7 +8,12 @@ const findExtra = (db: Transaction, id: string) =>
 export async function getExtraQuote(db: Transaction, id: string, qty: number): Promise<Quote> {
   const extra = await findExtra(db, id);
   if (!extra) throw new AppError('NOT_FOUND', 'This extra is not available');
-  return { unitPrice: extra.price, total: extra.price * qty, currency: CURRENCY };
+  return {
+    name: extra.name,
+    unitPrice: extra.price,
+    total: extra.price * qty,
+    currency: CURRENCY,
+  };
 }
 
 export async function checkExtraAvailability(db: Transaction, id: string): Promise<Availability> {
