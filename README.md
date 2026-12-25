@@ -112,6 +112,10 @@ To know how much is left, call `getReservedQuantity` from `backend/src/modules/b
 
 The owner can see who changed what in the admin area. Call `recordAudit` for payment decisions, cancellations, deletes, role changes and price changes. Use the same transaction as the change, and add your action to `AUDIT_ACTIONS` in `shared/src/audit.ts`. Entries can never be edited or deleted, not even in the database, so keep passwords, tokens and links out of them.
 
+## Dashboard and reports
+
+A booking counts on the day it was made, in Sri Lanka time. Which bookings count, and which ones bring in money, is only written in `backend/src/modules/platform/booking-totals.ts`. Use it too when you show totals of bookings, so all pages show the same numbers. `createReportPdf` shows how to make a PDF with `pdfkit`.
+
 ## Contributing
 
 - Work on a branch such as `feature/equipment-list` and open a pull request into `main`.
