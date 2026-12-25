@@ -73,7 +73,7 @@ describe('getReservedQuantity', () => {
     expect(await reserved()).toBe(0);
   });
 
-  it('adds the quantities of all bookings', async () => {
+  it('adds the quantities of bookings on the same dates', async () => {
     await book({ qty: 2 });
     await book({ qty: 3 });
     expect(await reserved()).toBe(5);
@@ -136,6 +136,59 @@ describe('getReservedQuantity', () => {
     it('skips a safari, because nothing has to come back', async () => {
       await book({ ...past, type: 'SAFARI_SLOT', status: 'CONFIRMED' });
       expect(await reserved(start, end, 'SAFARI_SLOT')).toBe(0);
+    });
+  });
+
+  describe('bookings on different days', () => {
+    const now = Date.now();
+    const at = (number: number) => new Date(now + number * DAY);
+    const days = (from: number, to: number) => ({ start: at(from), end: at(to) });
+
+    it('counts one item when the bookings follow each other', async () => {
+      await book(days(10, 11));
+      await book(days(11, 12));
+      expect(await reserved(at(10), at(12))).toBe(1);
+    });
+
+    it('is 2 when 2 are out on each of 5 days', async () => {
+      for (let number = 10; number < 15; number++)
+        await book({ ...days(number, number + 1), qty: 2 });
+      expect(await reserved(at(10), at(15))).toBe(2);
+    });
+
+    it('adds bookings that overlap for only a part', async () => {
+      await book({ ...days(10, 13), qty: 2 });
+      await book({ ...days(12, 15), qty: 3 });
+      expect(await reserved(at(10), at(15))).toBe(5);
+      // Only one of them is out on these days.
+      expect(await reserved(at(10), at(12))).toBe(2);
+      expect(await reserved(at(13), at(15))).toBe(3);
+    });
+
+    it('finds the busiest moment, wherever it is', async () => {
+      await book({ ...days(10, 12), qty: 4 });
+      await book({ ...days(12, 14), qty: 1 });
+      await book({ ...days(13, 16), qty: 2 });
+      expect(await reserved(at(9), at(17))).toBe(4);
+      expect(await reserved(at(12), at(17))).toBe(3);
+    });
+
+    it('adds late gear to bookings that follow each other', async () => {
+      await book({ ...days(-3, -1), qty: 4, status: 'CONFIRMED' });
+      await book({ ...days(10, 11), qty: 2 });
+      await book({ ...days(11, 12), qty: 1 });
+      expect(await reserved(at(10), at(12))).toBe(6);
+      expect(await reserved(at(11), at(12))).toBe(5);
+      // It never came back, so it is still out later, even when the dates start before its end.
+      expect(await reserved(at(-2), at(12))).toBe(6);
+    });
+
+    it.each(['SAFARI_SLOT', 'PACKAGE'] as const)('works the same for %s', async (type) => {
+      await book({ ...days(10, 11), type, qty: 3 });
+      await book({ ...days(10, 11), type, qty: 2 });
+      await book({ ...days(11, 12), type, qty: 4 });
+      expect(await reserved(at(10), at(11), type)).toBe(5);
+      expect(await reserved(at(10), at(12), type)).toBe(5);
     });
   });
 

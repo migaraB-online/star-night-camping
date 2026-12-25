@@ -22,8 +22,10 @@ export interface BookableProvider {
 type WithoutQty<T> = T extends unknown ? Omit<T, 'qty'> : never;
 
 /**
- * Implemented by the booking module. Returns the quantity held by active
- * bookings: those that overlap the given dates, or all of them for a sale.
+ * Implemented by the booking module. Returns the largest quantity that active
+ * bookings hold at one moment inside the given dates. Bookings that follow each
+ * other can use the same item, so they are not added. The end is not included.
+ * A sale has no dates, so all active sales are added.
  * It counts one type at a time, so for gear add the rentals and the sales.
  * Overdue gear counts for every later date, until staff complete the booking.
  */
