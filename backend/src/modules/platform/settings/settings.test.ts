@@ -142,7 +142,7 @@ describe('older rules', () => {
       db.settings.update({ where: { id }, data: { advancePercent: 1 } }),
     ).rejects.toThrow(refused);
     await expect(db.settings.delete({ where: { id } })).rejects.toThrow(refused);
-    await expect(db.$executeRaw`TRUNCATE "Settings"`).rejects.toThrow(refused);
+    await expect(db.$executeRaw`TRUNCATE "Settings" CASCADE`).rejects.toThrow(refused);
     expect(await getSettingsById(db, id)).toMatchObject(agreed);
   });
 
