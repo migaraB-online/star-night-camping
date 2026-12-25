@@ -38,8 +38,8 @@ describe('checkPackageAvailability', () => {
   const request = (id: string) => ({
     type: 'PACKAGE' as const,
     id,
-    start: '2099-01-01T00:00:00.000Z',
-    end: '2099-01-02T00:00:00.000Z',
+    start: '2098-12-31T18:30:00.000Z',
+    end: '2099-01-01T18:30:00.000Z',
     qty: 3,
   });
 
@@ -52,6 +52,31 @@ describe('checkPackageAvailability', () => {
   it('refuses a full date', async () => {
     const { id } = await addPackage();
     const result = await checkPackageAvailability(db, request(id), async () => 8);
+    expect(result).toEqual({ available: false, remaining: 0 });
+  });
+});
+
+describe('package dates', () => {
+  const dayStart = '2098-12-31T18:30:00.000Z';
+  const dayEnd = '2099-01-01T18:30:00.000Z';
+
+  const check = async (start: string, end: string, reserved: number) => {
+    const { id } = await addPackage();
+    const request = { type: 'PACKAGE' as const, id, start, end, qty: 3 };
+    return checkPackageAvailability(db, request, async () => reserved);
+  };
+
+  it('counts an earlier booking on the same day', async () => {
+    expect(await check(dayStart, dayEnd, 6)).toEqual({ available: false, remaining: 2 });
+  });
+
+  it('refuses other hours on the same day', async () => {
+    const result = await check('2099-01-01T02:00:00.000Z', '2099-01-01T10:00:00.000Z', 0);
+    expect(result).toEqual({ available: false, remaining: 0 });
+  });
+
+  it('refuses a long period', async () => {
+    const result = await check(dayStart, '2099-12-31T18:30:00.000Z', 0);
     expect(result).toEqual({ available: false, remaining: 0 });
   });
 });

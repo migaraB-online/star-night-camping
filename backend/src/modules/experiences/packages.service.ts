@@ -7,6 +7,15 @@ import { packageQuote } from './pricing.service.js';
 
 type DatedRequest = Exclude<BookableRequest, { type: 'EQUIPMENT_SALE' }>;
 
+const ONE_DAY = 24 * 60 * 60 * 1000;
+// Sri Lanka is 5 hours 30 minutes ahead of UTC all year
+const SRI_LANKA_OFFSET = 5.5 * 60 * 60 * 1000;
+
+const isOneSriLankaDay = (start: string, end: string) => {
+  const from = Date.parse(start);
+  return (from + SRI_LANKA_OFFSET) % ONE_DAY === 0 && Date.parse(end) - from === ONE_DAY;
+};
+
 const findPackage = (db: Transaction, id: string) =>
   db.campingPackage.findFirst({ where: { id, archivedAt: null } });
 
@@ -22,7 +31,9 @@ export async function checkPackageAvailability(
   getReservedQuantity: GetReservedQuantity,
 ): Promise<Availability> {
   const pkg = await findPackage(db, request.id);
-  if (!pkg || Date.parse(request.start) <= Date.now()) return { available: false, remaining: 0 };
+  const validDate =
+    isOneSriLankaDay(request.start, request.end) && Date.parse(request.start) > Date.now();
+  if (!pkg || !validDate) return { available: false, remaining: 0 };
 
   const reserved = await getReservedQuantity(db, {
     type: 'PACKAGE',
