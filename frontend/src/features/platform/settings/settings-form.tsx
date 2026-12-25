@@ -18,6 +18,8 @@ import { useSaveSettings, useSettings } from './use-settings';
 
 export function SettingsPage() {
   const { data, error } = useSettings();
+  // A new number starts the form again with the newest settings.
+  const [formKey, setFormKey] = useState(0);
   return (
     <section className="wrap py-12">
       <PageTitle>Settings</PageTitle>
@@ -26,7 +28,11 @@ export function SettingsPage() {
       </p>
       <div className="mt-8 max-w-xl">
         {data ? (
-          <SettingsForm settings={data} />
+          <SettingsForm
+            key={formKey}
+            settings={data}
+            onStartAgain={() => setFormKey(formKey + 1)}
+          />
         ) : error ? (
           <FieldError>{error.message}</FieldError>
         ) : (
@@ -48,8 +54,16 @@ interface RuleRow {
 
 const toNumber = (typed: string) => (typed.trim() ? Number(typed) : undefined);
 
-function SettingsForm({ settings }: { settings: Settings }) {
-  const save = useSaveSettings();
+interface SettingsFormProps {
+  settings: Settings;
+  onStartAgain: () => void;
+}
+
+function SettingsForm({ settings, onStartAgain }: SettingsFormProps) {
+  // `settings` can get newer while the form is open, but what is typed here started from this one.
+  const [basedOn, setBasedOn] = useState(settings.id);
+  const outdated = settings.id > basedOn;
+  const save = useSaveSettings((saved) => setBasedOn(saved.id));
   const form = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState({
     holdHours: String(settings.holdHours),
@@ -99,7 +113,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
       setErrors({});
       // The same order as the saved rules
       setRules([...rules].sort((a, b) => Number(b.days) - Number(a.days)));
-      save.mutate(result.data);
+      save.mutate({ ...result.data, id: basedOn });
       return;
     }
     const found: Record<string, string> = {};
@@ -191,13 +205,25 @@ function SettingsForm({ settings }: { settings: Settings }) {
           </Button>
         </FieldSet>
 
-        {save.error && <FieldError>{save.error.message}</FieldError>}
-        {save.isSuccess && (
+        {outdated ? (
+          <div className="grid justify-items-start gap-4">
+            <FieldError>
+              The settings were changed in another tab or by another owner, so this page is old.
+              Your changes here are not saved.
+            </FieldError>
+            <Button type="button" variant="outline" onClick={onStartAgain}>
+              Show the new settings
+            </Button>
+          </div>
+        ) : (
+          save.error && <FieldError>{save.error.message}</FieldError>
+        )}
+        {save.isSuccess && !outdated && (
           <p role="status" className="font-semibold">
             Saved. New bookings follow these rules.
           </p>
         )}
-        <Button type="submit" size="lg" disabled={save.isPending}>
+        <Button type="submit" size="lg" disabled={save.isPending || outdated}>
           {save.isPending ? 'Please wait' : 'Save'}
         </Button>
       </FieldGroup>
