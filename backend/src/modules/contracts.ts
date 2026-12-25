@@ -25,6 +25,7 @@ type WithoutQty<T> = T extends unknown ? Omit<T, 'qty'> : never;
  * Implemented by the booking module. Returns the quantity held by active
  * bookings: those that overlap the given dates, or all of them for a sale.
  * It counts one type at a time, so for gear add the rentals and the sales.
+ * Overdue gear counts for every later date, until staff complete the booking.
  */
 export type GetReservedQuantity = (
   db: Transaction,
