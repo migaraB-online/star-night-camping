@@ -24,6 +24,10 @@ export async function checkSlotAvailability(
 ): Promise<Availability> {
   const slot = await findOpenSlot(db, request.id);
   if (!slot) return { available: false, remaining: 0 };
+  const sameTimes =
+    Date.parse(request.start) === slot.startsAt.getTime() &&
+    Date.parse(request.end) === slot.endsAt.getTime();
+  if (!sameTimes) return { available: false, remaining: 0 };
 
   const reserved = await getReservedQuantity(db, {
     type: 'SAFARI_SLOT',

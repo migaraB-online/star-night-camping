@@ -56,3 +56,18 @@ describe('checkSlotAvailability', () => {
     expect(result).toEqual({ available: false, remaining: 0 });
   });
 });
+
+describe('safari dates', () => {
+  it('refuses dates that are not the slot’s own', async () => {
+    const { id } = await addSlot('2099-01-01T03:00:00Z');
+    const wrongDate = {
+      type: 'SAFARI_SLOT' as const,
+      id,
+      start: '2099-02-01T03:00:00.000Z',
+      end: '2099-02-01T05:00:00.000Z',
+      qty: 3,
+    };
+    const result = await checkSlotAvailability(db, wrongDate, async () => 0);
+    expect(result).toEqual({ available: false, remaining: 0 });
+  });
+});
