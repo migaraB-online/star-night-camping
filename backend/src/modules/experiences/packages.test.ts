@@ -80,3 +80,10 @@ describe('package dates', () => {
     expect(result).toEqual({ available: false, remaining: 0 });
   });
 });
+
+describe('package name', () => {
+  it('returns the name from the table', async () => {
+    const { id } = await addPackage();
+    expect((await getPackageQuote(db, id, 3)).name).toBe('Test camp');
+  });
+});
