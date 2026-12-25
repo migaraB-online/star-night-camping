@@ -9,12 +9,18 @@ type DatedRequest = Exclude<BookableRequest, { type: 'EQUIPMENT_SALE' }>;
 const findOpenSlot = (db: Transaction, id: string) =>
   db.safariSlot.findFirst({
     where: { id, archivedAt: null, startsAt: { gt: new Date() }, route: { archivedAt: null } },
+    include: { route: { select: { name: true } } },
   });
 
 export async function getSlotQuote(db: Transaction, id: string, guests: number): Promise<Quote> {
   const slot = await findOpenSlot(db, id);
   if (!slot) throw new AppError('NOT_FOUND', 'This safari time is not available');
-  return { unitPrice: slot.price, total: slot.price * guests, currency: CURRENCY };
+  return {
+    name: slot.route.name,
+    unitPrice: slot.price,
+    total: slot.price * guests,
+    currency: CURRENCY,
+  };
 }
 
 export async function checkSlotAvailability(

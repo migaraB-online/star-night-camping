@@ -102,7 +102,11 @@ Files are kept on Cloudinary. Set `CLOUDINARY_URL` in `backend/.env` to try it. 
 
 ## Business settings
 
-The owner can change the hold time, the smallest advance, the deposit and the refund rules. Never write these numbers in the code. When you make a booking, call `getSettings` from `backend/src/modules/platform/settings/settings.service.ts` in the same transaction and save its `id` with the booking. Read the rules of that booking through this id later, because a change only affects new bookings. `refundPercent` in shared works out how much a cancelled booking gives back. The website reads the rules from `GET /api/v1/settings`.
+The owner can change the hold time, the smallest advance, the deposit and the refund rules. Never write these numbers in the code. When you make a booking, call `getSettings` from `backend/src/modules/platform/settings/settings.service.ts` in the same transaction and save its `id` with the booking. Later, read the rules of that booking with `getSettingsById`, because a change only affects new bookings. Saved rules can never be edited or deleted, not even in the database. `refundPercent` in shared works out how much a cancelled booking gives back. The website reads the rules from `GET /api/v1/settings`.
+
+## Counting what is booked
+
+To know how much is left, call `getReservedQuantity` from `backend/src/modules/booking/reserved-quantity.service.ts` and take the answer off your own total. It is the largest quantity that is out at one moment inside your dates, so bookings that follow each other are not added together. Pass the open transaction, so the check and the save share one lock. It leaves out holds that ended, and it counts overdue gear until staff complete the booking. For gear, add the rentals and the sales, because both use the same stock.
 
 ## Change history
 

@@ -76,7 +76,8 @@ model EmailToken {
 }
 
 /// The owner's business rules. Every change adds a row and the last one counts, so a booking can
-/// keep the rules it was made with. Never change or delete a row. Read them with getSettings.
+/// keep the rules it was made with. The database refuses to change or delete a row. Read them with
+/// getSettings for a new booking, and with getSettingsById for one that already exists.
 model Settings {
   id             Int      @id @default(autoincrement())
   holdHours      Int

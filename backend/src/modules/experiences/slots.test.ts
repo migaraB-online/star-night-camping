@@ -71,3 +71,10 @@ describe('safari dates', () => {
     expect(result).toEqual({ available: false, remaining: 0 });
   });
 });
+
+describe('safari name', () => {
+  it('returns the route’s name', async () => {
+    const { id } = await addSlot('2099-01-01T03:00:00Z');
+    expect((await getSlotQuote(db, id, 3)).name).toBe('Test route');
+  });
+});
