@@ -4,6 +4,7 @@ import type { BookableProvider, GetReservedQuantity } from '../contracts.js';
 import { checkExtraAvailability, getExtraQuote } from './extras.service.js';
 import { checkPackageAvailability, getPackageQuote } from './packages.service.js';
 import { checkSlotAvailability, getSlotQuote } from './slots.service.js';
+import { getReservedQuantity } from '../booking/reserved-quantity.service.js';
 
 // Ids come from the browser, and the database fails on text that is not a UUID
 const isId = (id: string) => z.uuid().safeParse(id).success;
@@ -42,3 +43,5 @@ export function createExperiencesProvider(
     },
   };
 }
+
+export const experiencesProvider = createExperiencesProvider(getReservedQuantity);
