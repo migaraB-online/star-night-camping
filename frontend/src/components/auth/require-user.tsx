@@ -24,7 +24,10 @@ export function RequireUser({ roles, children }: { roles?: Role[]; children: Rea
   const signedOut = data !== undefined && !user;
 
   useEffect(() => {
-    if (signedOut) router.replace(`/sign-in?next=${encodeURIComponent(pathname)}`);
+    if (!signedOut) return;
+    // With the part after the "?", so a link to one month's report still opens that month.
+    const next = pathname + window.location.search;
+    router.replace(`/sign-in?next=${encodeURIComponent(next)}`);
   }, [signedOut, pathname, router]);
 
   if (user && (!roles || roles.includes(user.role))) {

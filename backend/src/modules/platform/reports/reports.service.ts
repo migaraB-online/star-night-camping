@@ -5,14 +5,14 @@ import {
   type ReportQuery,
   TYPE_LABELS,
 } from '@star-night/shared';
-import type { Database } from '../../../lib/prisma.js';
+import type { Transaction } from '../../../lib/prisma.js';
 import { sriLankaDate, sriLankaMidnight } from '../../../lib/sri-lanka-time.js';
 import { addBooking, countedBookings } from '../booking-totals.js';
 
 const nothing = (): BookingTotals => ({ bookings: 0, revenue: 0 });
 
 /** The numbers of one month, by day, or of one year, by month. */
-export async function getReport(db: Database, { year, month }: ReportQuery): Promise<Report> {
+export async function getReport(db: Transaction, { year, month }: ReportQuery): Promise<Report> {
   const from = sriLankaMidnight(year, month ?? 1);
   const to = month ? sriLankaMidnight(year, month + 1) : sriLankaMidnight(year + 1, 1);
   // Everything comes from one query, so a booking that is saved meanwhile cannot make the parts
