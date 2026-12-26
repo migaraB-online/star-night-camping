@@ -52,8 +52,8 @@ export const reportTitle = ({ year, month }: ReportQuery) =>
   month ? `${MONTHS[month - 1]} ${year}` : String(year);
 
 /** "report-2027-02.pdf", or "report-2027.pdf" for a whole year */
-export const reportFileName = ({ year, month }: ReportQuery) =>
-  `report-${year}${month ? `-${String(month).padStart(2, '0')}` : ''}.pdf`;
+export const reportFileName = ({ year, month }: ReportQuery, type: 'pdf' | 'xlsx') =>
+  `report-${year}${month ? `-${String(month).padStart(2, '0')}` : ''}.${type}`;
 
 /** Shown under every report */
 export const REPORT_NOTE =

@@ -45,6 +45,11 @@ const useReport = (query: ReportQuery) =>
     staleTime: 0,
   });
 
+const FILES = [
+  { name: 'PDF', path: 'pdf', type: 'pdf' },
+  { name: 'Excel', path: 'excel', type: 'xlsx' },
+] as const;
+
 interface ReportsProps {
   query: ReportQuery;
   thisYear: number;
@@ -53,7 +58,8 @@ interface ReportsProps {
 export function Reports({ query, thisYear }: ReportsProps) {
   const { data, error, isPlaceholderData } = useReport(query);
   const download = useMutation({
-    mutationFn: () => downloadFile(`/admin/reports/pdf?${toQuery(query)}`, reportFileName(query)),
+    mutationFn: ({ path, type }: (typeof FILES)[number]) =>
+      downloadFile(`/admin/reports/${path}?${toQuery(query)}`, reportFileName(query, type)),
   });
 
   return (
@@ -61,9 +67,16 @@ export function Reports({ query, thisYear }: ReportsProps) {
       <PageTitle>Reports</PageTitle>
       <div className="mt-8 flex flex-wrap items-end gap-4">
         <PeriodPicker query={query} thisYear={thisYear} />
-        <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
-          {download.isPending ? 'Making the PDF' : 'Download PDF'}
-        </Button>
+        {FILES.map((file) => (
+          <Button
+            key={file.type}
+            variant="outline"
+            disabled={download.isPending}
+            onClick={() => download.mutate(file)}
+          >
+            Download {file.name}
+          </Button>
+        ))}
       </div>
       {download.error && <FieldError className="mt-4">{download.error.message}</FieldError>}
       <div className="mt-10" aria-busy={isPlaceholderData}>

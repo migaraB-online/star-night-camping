@@ -7,10 +7,12 @@ import {
   reportSchema,
   type Role,
 } from '@star-night/shared';
+import readExcelFile from 'read-excel-file/node';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp, db } from '../../../../test/app.js';
 import { getSettings } from '../settings/settings.service.js';
+import { createReportExcel } from './report-excel.js';
 import { createReportPdf } from './report-pdf.js';
 import { getReport } from './reports.service.js';
 
@@ -187,6 +189,41 @@ describe('createReportPdf', () => {
   });
 });
 
+describe('createReportExcel', () => {
+  it('has the numbers of the report as real numbers', async () => {
+    await addBooking('CONFIRMED', '2027-02-10T06:00:00Z', [
+      ['PACKAGE', 45_000],
+      ['EXTRA', 1234],
+    ]);
+    const report = await getReport(db, february);
+    const [types, parts, about] = await readExcelFile(await createReportExcel(report));
+
+    expect(types?.sheet).toBe('By type');
+    expect(types?.data).toEqual([
+      ['Type', 'Bookings', 'Revenue (Rs.)'],
+      ['Gear rental', 0, 0],
+      ['Gear sales', 0, 0],
+      ['Tuk tuk safaris', 0, 0],
+      ['Packages', 1, 45_000],
+      ['Extras', 1, 1234],
+      ['Total', 1, 46_234],
+    ]);
+    expect(parts?.sheet).toBe('By day');
+    expect(parts?.data).toHaveLength(30);
+    expect(parts?.data[10]).toEqual(['10 Feb', 1, 46_234]);
+    expect(parts?.data[29]).toEqual(['Total', 1, 46_234]);
+    expect(about?.data[0]).toEqual(['February 2027']);
+  });
+
+  it('shows the months of a year', async () => {
+    const file = await createReportExcel(await getReport(db, { year: 2027 }));
+    const parts = (await readExcelFile(file))[1];
+    expect(parts?.sheet).toBe('By month');
+    expect(parts?.data[0]?.[0]).toBe('Month');
+    expect(parts?.data[12]).toEqual(['Dec', 0, 0]);
+  });
+});
+
 describe('the report pages of the API', () => {
   const app = buildApp();
   const url = '/api/v1/admin/reports';
@@ -201,7 +238,7 @@ describe('the report pages of the API', () => {
     return browser;
   };
 
-  it('gives the owner a report and its PDF', async () => {
+  it('gives the owner a report and its files', async () => {
     await addBooking('CONFIRMED', '2027-02-10T06:00:00Z');
     const owner = await signIn('OWNER');
     const res = await owner.get(url).query(february).expect(200);
@@ -211,13 +248,17 @@ describe('the report pages of the API', () => {
     expect(pdf.headers['content-type']).toBe('application/pdf');
     expect(pdf.headers['content-disposition']).toBe('attachment; filename=report-2027-02.pdf');
     expect(pdf.body.subarray(0, 5).toString()).toBe('%PDF-');
+
+    const excel = await owner.get(`${url}/excel`).query(february).responseType('blob').expect(200);
+    expect(excel.headers['content-disposition']).toBe('attachment; filename=report-2027-02.xlsx');
+    expect(await readExcelFile(excel.body)).toHaveLength(3);
     await owner.get(url).query({ year: 2027, month: 13 }).expect(400);
   });
 
   it('is only for the owner', async () => {
     const staff = await signIn('STAFF');
     const customer = await signIn('CUSTOMER');
-    for (const path of [url, `${url}/pdf`]) {
+    for (const path of [url, `${url}/pdf`, `${url}/excel`]) {
       await request(app).get(path).query(february).expect(401);
       await customer.get(path).query(february).expect(403);
       await staff.get(path).query(february).expect(403);

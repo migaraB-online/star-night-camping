@@ -114,7 +114,7 @@ The owner can see who changed what in the admin area. Call `recordAudit` for pay
 
 ## Dashboard and reports
 
-A booking counts on the day it was made, in Sri Lanka time. Which bookings count, and which ones bring in money, is only written in `backend/src/modules/platform/booking-totals.ts`. Use it too when you show totals of bookings, so all pages show the same numbers. `createReportPdf` shows how to make a PDF with `pdfkit`.
+A booking counts on the day it was made, in Sri Lanka time. Which bookings count, and which ones bring in money, is only written in `backend/src/modules/platform/booking-totals.ts`. Use it too when you show totals of bookings, so all pages show the same numbers. `createReportPdf` shows how to make a PDF with `pdfkit`, and `createReportExcel` how to make an Excel file.
 
 ## Contributing
 
