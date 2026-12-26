@@ -11,6 +11,9 @@ export function AdminNav() {
   const pathname = usePathname();
   const links = adminNav.filter(({ permission }) => accessScope(role, permission) !== 'none');
   if (!links.length) return null;
+  // Every admin address starts with /admin, so the dashboard only matches exactly.
+  const isCurrent = (href: string) =>
+    href === '/admin' ? pathname === href : pathname.startsWith(href);
 
   return (
     <nav aria-label="Admin" className="border-b">
@@ -19,7 +22,7 @@ export function AdminNav() {
           <li key={href}>
             <Link
               href={href}
-              aria-current={pathname.startsWith(href) ? 'page' : undefined}
+              aria-current={isCurrent(href) ? 'page' : undefined}
               className="block border-b-2 border-transparent py-3 whitespace-nowrap -outline-offset-3! hover:border-border aria-[current=page]:border-primary aria-[current=page]:font-semibold"
             >
               {label}
