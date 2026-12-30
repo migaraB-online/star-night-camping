@@ -56,6 +56,14 @@ Staging is our online test copy. It runs on Railway with a Neon database, and ev
 - New migrations run before the new API version starts. If one fails, the old version stays online.
 - Database passwords are only in Railway.
 
+## Production
+
+The live site runs on Railway too, in the environment `production`, with its own database.
+
+- A merge never changes it. To release, tag a commit of `main` with `git tag v1.0.0` and `git push origin v1.0.0`. All checks run again before it goes online.
+- Emails about errors go to `ALERT_EMAIL`, at most one an hour. Everything we log with `logger.error` counts, so use `logger.warn` for things that fix themselves. Keep names and emails out of the message, and put the error in `err`.
+- `npm run db:backup` saves a database in `backups/`, and `npm run db:restore -- <file>` puts it in an empty one. Set `BACKUP_URL` and `RESTORE_URL` in `backend/.env`. Docker must be running. Backups hold customer data, so never commit or share them.
+
 ## Commands
 
 | Command                         | What it does                                       |
