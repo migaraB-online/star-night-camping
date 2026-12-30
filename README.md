@@ -82,6 +82,15 @@ The colours, fonts and shared sizes are in `frontend/src/app/globals.css`. Pleas
 - `dark` on the wrapper of a dark section, so buttons and text switch by themselves
 - The website has a light and a dark theme. The names above work in both, but check your page in each one
 
+## Languages
+
+The website is in English and Sinhala. The switch in the header saves the choice in a cookie, and the server sends the page in that language.
+
+- Put the texts of your module in one file, such as `frontend/src/texts/equipment.ts`, like `layout.ts` there. English must be complete. A missing Sinhala text shows the English one.
+- In a client component use `const t = useText(equipmentTexts)` from `@/lib/language`. In a server component use `const t = await getText(equipmentTexts)` from `@/lib/language-server`. Then write `t('title')`.
+- Write `{name}` in a text for a part that changes, and call `t('hello', { name })`. Never join pieces of a sentence, because the order is different in Sinhala.
+- The admin pages stay in English for now.
+
 ## Emails
 
 Call `queueEmail` from `backend/src/lib/email-queue.ts` in the same transaction as the change. The email goes out a moment later, and is tried again for almost a day when it fails, so it never breaks a booking.
