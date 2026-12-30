@@ -5,6 +5,7 @@ export * from './bookable.js';
 export * from './booking.js';
 export * from './customer.js';
 export * from './email.js';
+export * from './guest.js';
 export * from './health.js';
 export * from './money.js';
 export * from './permissions.js';
