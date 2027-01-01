@@ -108,6 +108,12 @@ The owner can change the hold time, the smallest advance, the deposit and the re
 
 To know how much is left, call `getReservedQuantity` from `backend/src/modules/booking/reserved-quantity.service.ts` and take the answer off your own total. It is the largest quantity that is out at one moment inside your dates, so bookings that follow each other are not added together. Pass the open transaction, so the check and the save share one lock. It leaves out holds that ended, and it counts overdue gear until staff complete the booking. For gear, add the rentals and the sales, because both use the same stock.
 
+## Gear stock and prices
+
+Import `equipmentProvider` from `backend/src/modules/equipment/stock.service.ts`. It works for renting and buying, and leaves out damaged, booked and sold gear. Pass the open transaction, and hold the `stockKey` lock while you check and save.
+
+For a rental, `unitPrice` is the price for one day. Always use `total`, because it already includes the days and the quantity. One day is up to 36 hours, and each extra day adds 24 hours.
+
 ## Change history
 
 The owner can see who changed what in the admin area. Call `recordAudit` for payment decisions, cancellations, deletes, role changes and price changes. Use the same transaction as the change, and add your action to `AUDIT_ACTIONS` in `shared/src/audit.ts`. Entries can never be edited or deleted, not even in the database, so keep passwords, tokens and links out of them.
