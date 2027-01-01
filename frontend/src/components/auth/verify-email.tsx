@@ -7,7 +7,7 @@ import { ResendVerifyEmail } from '@/components/auth/resend-verify-email';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { api } from '@/lib/api';
-import { useText } from '@/lib/language';
+import { useMessage, useText } from '@/lib/language';
 import { linkToken } from '@/lib/link-token';
 import { useRefetchSession, useSession } from '@/lib/session';
 import { accountTexts } from '@/texts/account';
@@ -15,6 +15,7 @@ import { accountTexts } from '@/texts/account';
 /** Needs a click, because some email apps open links by themselves to check them. */
 export function VerifyEmail() {
   const t = useText(accountTexts);
+  const message = useMessage();
   const { data, isPending, isError } = useSession();
   const refetchSession = useRefetchSession();
   const verify = useMutation({
@@ -68,7 +69,7 @@ export function VerifyEmail() {
         {t('isYourEmail', { email: user.email })}
       </p>
       <div className="grid gap-4">
-        {verify.isError && <FieldError>{verify.error.message}</FieldError>}
+        {verify.isError && <FieldError>{message(verify.error.message)}</FieldError>}
         <Button size="lg" disabled={verify.isPending} onClick={() => verify.mutate()}>
           {verify.isPending ? t('wait') : t('confirm')}
         </Button>
