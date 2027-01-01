@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Hanken_Grotesk, League_Gothic, Noto_Sans_Sinhala } from 'next/font/google';
+import { headers } from 'next/headers';
 import { Providers } from '@/components/providers';
 import { getLanguage } from '@/lib/language-server';
 import { site } from '@/lib/site';
@@ -21,6 +22,8 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Also makes every page render on request. A page made at build time has no secret for its scripts.
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   const language = await getLanguage();
   return (
     <html
@@ -30,7 +33,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`${hankenGrotesk.variable} ${leagueGothic.variable} ${notoSansSinhala.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* Browsers hide the nonce from scripts, so React would see a difference here. */}
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: themeScript }}
+        />
       </head>
       <body className="min-h-dvh antialiased">
         <Providers language={language}>{children}</Providers>
