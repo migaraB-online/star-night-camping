@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
 import { backgroundDone } from './lib/background.js';
 import { startEmailQueue } from './lib/email-queue.js';
+import { createErrorAlerts } from './lib/error-alerts.js';
 import { createLogger } from './lib/logger.js';
 import { createMailer, withRetries } from './lib/mailer.js';
 import { createPrisma } from './lib/prisma.js';
@@ -9,10 +10,17 @@ import { createFileStorage } from './modules/equipment/uploads/file-storage.js';
 import { startMonthlyReports } from './modules/platform/reports/monthly-email.js';
 
 const env = loadEnv();
-const logger = createLogger(env.LOG_LEVEL);
+const logger = createLogger(env.LOG_LEVEL, (message) => alerts?.report(message));
 const prisma = createPrisma(env.DATABASE_URL);
 
 const sendEmail = createMailer(env, logger);
+const alerts = env.ALERT_EMAIL
+  ? createErrorAlerts({
+      to: env.ALERT_EMAIL,
+      sendEmail,
+      onFailure: (error) => logger.warn({ err: error }, 'Could not send an error alert'),
+    })
+  : undefined;
 
 const app = createApp({
   env,
@@ -46,6 +54,7 @@ const shutdown = (signal: string) => {
   server.close(async () => {
     await Promise.all([jobsStopped, backgroundDone()]);
     await prisma.$disconnect();
+    await alerts?.stop();
     process.exit(0);
   });
 };
