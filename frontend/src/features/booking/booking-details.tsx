@@ -2,20 +2,33 @@
 
 import { formatMoney, type GuestBooking } from '@star-night/shared';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { formatDate, formatDateTime } from '@/lib/format-date';
-import { useText } from '@/lib/language';
+import { useLanguage, useText } from '@/lib/language';
 import { guestBookingTexts } from '@/texts/guest-booking';
 
-/** The job that ends holds runs only every few minutes, so check the time here as well. */
-const currentStatus = ({ status, holdExpiresAt }: GuestBooking) =>
-  status === 'PENDING' && holdExpiresAt && Date.parse(holdExpiresAt) <= Date.now()
-    ? 'EXPIRED'
-    : status;
+const LONGEST_TIMER = 2 ** 31 - 1;
+
+/** True once the time to pay is over, also while the page stays open. */
+function useHoldEnded(holdExpiresAt: string | null) {
+  const end = holdExpiresAt ? Date.parse(holdExpiresAt) : Infinity;
+  const [ended, setEnded] = useState(() => end <= Date.now());
+  useEffect(() => {
+    const left = end - Date.now();
+    if (left > LONGEST_TIMER) return;
+    const timer = setTimeout(() => setEnded(true), Math.max(left, 0));
+    return () => clearTimeout(timer);
+  }, [end]);
+  return ended;
+}
 
 export function BookingDetails({ booking }: { booking: GuestBooking }) {
   const t = useText(guestBookingTexts);
   const { reference, customerName, paymentMethod, total, deposit, holdExpiresAt, lines } = booking;
-  const status = currentStatus(booking);
+  const language = useLanguage();
+  // The job that ends holds runs only every few minutes, so look at the time here as well.
+  const holdEnded = useHoldEnded(holdExpiresAt);
+  const status = booking.status === 'PENDING' && holdEnded ? 'EXPIRED' : booking.status;
 
   return (
     <div className="grid max-w-2xl gap-10">
@@ -25,7 +38,7 @@ export function BookingDetails({ booking }: { booking: GuestBooking }) {
         </p>
         <div className="mt-2 grid gap-1 text-muted-foreground">
           {status === 'PENDING' && holdExpiresAt && (
-            <p>{t('holdUntil', { date: formatDateTime(holdExpiresAt) })}</p>
+            <p>{t('holdUntil', { date: formatDateTime(holdExpiresAt, language) })}</p>
           )}
           {(status === 'PENDING' || status === 'CONFIRMED') && paymentMethod === 'CASH' && (
             <p>{t('cashText')}</p>
@@ -81,17 +94,18 @@ export function BookingDetails({ booking }: { booking: GuestBooking }) {
 
 function Dates({ line: { type, start, end } }: { line: GuestBooking['lines'][number] }) {
   const t = useText(guestBookingTexts);
+  const language = useLanguage();
   // Something they bought has no dates.
   if (!start || !end) return null;
   return (
     <div className="text-sm text-muted-foreground">
       {type === 'PACKAGE' ? (
         // A package is one whole day, and its end is already the next midnight.
-        <p>{formatDate(start)}</p>
+        <p>{formatDate(start, language)}</p>
       ) : (
         <>
-          <p>{t('from', { date: formatDateTime(start) })}</p>
-          <p>{t('until', { date: formatDateTime(end) })}</p>
+          <p>{t('from', { date: formatDateTime(start, language) })}</p>
+          <p>{t('until', { date: formatDateTime(end, language) })}</p>
         </>
       )}
     </div>

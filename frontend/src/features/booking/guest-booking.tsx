@@ -49,7 +49,7 @@ function Content() {
 
   if (token === '') return <AskForLink text={t('askText')} />;
   if (isEnded(error)) return <AskForLink text={t('linkEnded')} />;
-  if (data) return <BookingDetails booking={data} />;
+  if (data) return <BookingDetails key={data.holdExpiresAt} booking={data} />;
   if (error) {
     return (
       <div className="grid justify-items-start gap-4">
