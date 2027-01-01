@@ -5,11 +5,12 @@ import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { api } from '@/lib/api';
-import { useText } from '@/lib/language';
+import { useMessage, useText } from '@/lib/language';
 import { accountTexts } from '@/texts/account';
 
 export function ResendVerifyEmail() {
   const t = useText(accountTexts);
+  const message = useMessage();
   const resend = useMutation({
     mutationFn: () => api('/me/verify-email/resend', okSchema, { method: 'POST' }),
   });
@@ -26,7 +27,7 @@ export function ResendVerifyEmail() {
       <Button variant="outline" disabled={resend.isPending} onClick={() => resend.mutate()}>
         {resend.isPending ? t('wait') : t('resend')}
       </Button>
-      {resend.isError && <FieldError>{resend.error.message}</FieldError>}
+      {resend.isError && <FieldError>{message(resend.error.message)}</FieldError>}
     </div>
   );
 }

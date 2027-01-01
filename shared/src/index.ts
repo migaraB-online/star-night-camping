@@ -11,6 +11,7 @@ export * from './equipment.js';
 export * from './guest.js';
 export * from './health.js';
 export * from './language.js';
+export * from './messages.js';
 export * from './money.js';
 export * from './permissions.js';
 export * from './phone.js';

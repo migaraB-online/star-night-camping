@@ -97,6 +97,7 @@ The website is in English and Sinhala. The switch in the header saves the choice
 - Put the texts of your module in one file, such as `frontend/src/texts/equipment.ts`, like `layout.ts` there. English must be complete. A missing Sinhala text shows the English one.
 - In a client component use `const t = useText(equipmentTexts)` from `@/lib/language`. In a server component use `const t = await getText(equipmentTexts)` from `@/lib/language-server`. Then write `t('title')`.
 - Write `{name}` in a text for a part that changes, and call `t('hello', { name })`. Never join pieces of a sentence, because the order is different in Sinhala.
+- Messages from a form check or the API stay English in the code. Add the Sinhala in `shared/src/messages.ts`, and show them with `useMessage` from `@/lib/language`. `SimpleForm` does that by itself.
 - The admin pages stay in English for now.
 
 ## Emails
