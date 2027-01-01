@@ -88,7 +88,7 @@ export function createApp({
       webUrl,
       secureCookies: env.NODE_ENV === 'production',
     }),
-    equipmentRouter({ files }),
+    equipmentRouter({ db, files }),
     experiencesRouter,
     bookingRouter({ db, sendEmail, webUrl }),
   );
