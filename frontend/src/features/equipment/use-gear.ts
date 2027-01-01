@@ -7,7 +7,7 @@ import {
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
-const gearKey = 'gear';
+export const gearKey = 'gear';
 
 export const useGearList = ({ category, offer, page, limit }: GearQuery) =>
   useQuery({
