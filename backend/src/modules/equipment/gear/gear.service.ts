@@ -7,11 +7,11 @@ import type { FileStorage } from '../../contracts.js';
 
 const LIST_PHOTO_WIDTH = 600;
 
-const withPhotos = {
+export const withPhotos = {
   category: { select: { id: true, name: true } },
   photos: { select: { fileId: true }, orderBy: [{ position: 'asc' }, { id: 'asc' }] },
 } satisfies Prisma.EquipmentItemInclude;
-type Item = Prisma.EquipmentItemGetPayload<{ include: typeof withPhotos }>;
+export type Item = Prisma.EquipmentItemGetPayload<{ include: typeof withPhotos }>;
 
 // Customers do not see how many we own or how many are damaged.
 const publicFields = ({ id, name, condition, category, rentPricePerDay, salePrice }: Item) => ({
