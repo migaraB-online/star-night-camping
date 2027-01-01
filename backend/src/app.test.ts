@@ -88,6 +88,12 @@ it('does not let anyone keep a copy of an answer', async () => {
   expect(session.headers['cache-control']).toBe('no-store');
   const missing = await request(buildApp()).get('/api/v1/nope').expect(404);
   expect(missing.headers['cache-control']).toBe('no-store');
+  const broken = await request(buildApp())
+    .post('/api/v1/me')
+    .type('application/json')
+    .send('{broken')
+    .expect(400);
+  expect(broken.headers['cache-control']).toBe('no-store');
 });
 
 describe('cors', () => {
