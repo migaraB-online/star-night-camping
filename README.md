@@ -132,7 +132,7 @@ To know how much is left, call `getReservedQuantity` from `backend/src/modules/b
 
 A visitor confirms their email with a code, and later opens the booking with a private link. The code is in `backend/src/modules/booking/guest/`, and the checks are in `shared/src/guest.ts`.
 
-1. The checkout calls `POST /api/v1/guest/code`, then `POST /api/v1/guest/code/check`. The answer has a `proof`, which the website sends with the booking. It works for one hour.
+1. The checkout calls `POST /api/v1/guest/code`, then `POST /api/v1/guest/code/check`. The answer has a `proof`, which the website sends with the booking. It works for one hour. On the website, `GuestDetailsStep` in `frontend/src/features/booking/guest-details.tsx` does all of this and gives you the details with the `proof`.
 2. When you make the booking, look for the `checkoutKey` first. If it is new, call `claimGuestProof` in the same transaction and save the `userId` it returns. If the booking fails, the proof can be used again.
 3. After the transaction, call `sendBookingLink` inside `inBackground`. The link opens `/booking#<token>`.
 4. On that page, `POST /api/v1/guest/booking` gives the booking. For a slip, get the booking with `findBookingByLink`.
