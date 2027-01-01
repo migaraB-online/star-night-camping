@@ -83,6 +83,26 @@ describe('request log', () => {
   });
 });
 
+describe('request limit', () => {
+  it('stops one address, but not the health check', async () => {
+    const app = buildApp({ requestLimit: 2 });
+    await request(app).get('/api/v1/nope').expect(404);
+    await request(app).get('/api/v1/me').expect(200);
+    const res = await request(app).get('/api/v1/me').expect(429);
+    expect(res.body.error.code).toBe('RATE_LIMITED');
+    await request(app).get('/api/v1/health').expect(200);
+  });
+
+  it('counts every visitor behind the proxy on their own', async () => {
+    const env = { NODE_ENV: 'production' as const, WEB_ORIGINS: [origin] };
+    const app = buildApp({ env, requestLimit: 1 });
+    const ask = (ip: string) => request(app).get('/api/v1/me').set('X-Forwarded-For', ip);
+    await ask('203.0.113.1').expect(200);
+    await ask('203.0.113.1').expect(429);
+    await ask('203.0.113.2').expect(200);
+  });
+});
+
 describe('cors', () => {
   it('only allows the configured websites', async () => {
     const allowed = await request(buildApp()).get('/api/v1/health').set('Origin', origin);

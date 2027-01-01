@@ -12,6 +12,7 @@ import type { Database } from './lib/prisma.js';
 import { checkOrigin } from './middleware/check-origin.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
 import { loadUser } from './middleware/load-user.js';
+import { perAddress } from './middleware/rate-limit.js';
 import { bookingRouter } from './modules/booking/routes.js';
 import type { FileStorage } from './modules/contracts.js';
 import { equipmentRouter } from './modules/equipment/routes.js';
@@ -27,10 +28,20 @@ interface AppDependencies {
   sendEmail: SendEmail;
   files: FileStorage;
   checkDatabase: () => Promise<unknown>;
+  /** Requests per address in 15 minutes, for all routes together. */
+  requestLimit?: number;
 }
 
 /** Builds the app without starting it, so tests can use it directly. */
-export function createApp({ env, logger, db, sendEmail, files, checkDatabase }: AppDependencies) {
+export function createApp({
+  env,
+  logger,
+  db,
+  sendEmail,
+  files,
+  checkDatabase,
+  requestLimit = 3000,
+}: AppDependencies) {
   const app = express();
 
   // In production one proxy sits in front of the app and sets the real client IP.
@@ -63,6 +74,8 @@ export function createApp({ env, logger, db, sendEmail, files, checkDatabase }: 
   const webUrl = env.WEB_ORIGINS[0] ?? '';
   const api = express.Router();
   api.use('/health', healthRouter(checkDatabase));
+  // Before the first look at the database, so a flood of requests costs us little.
+  api.use(perAddress(requestLimit));
   api.use(checkOrigin(env.WEB_ORIGINS), cookieParser(), loadUser(db));
   api.use('/admin', staffOnly);
   api.use(
