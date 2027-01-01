@@ -4,7 +4,9 @@ import type { CurrentUser, Role } from '@star-night/shared';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect } from 'react';
 import { PagePlaceholder } from '@/components/layout/page-placeholder';
+import { useText } from '@/lib/language';
 import { useSession } from '@/lib/session';
+import { accountTexts } from '@/texts/account';
 
 const UserContext = createContext<CurrentUser | null>(null);
 
@@ -17,6 +19,7 @@ export function useCurrentUser(): CurrentUser {
 
 /** Wrap pages that need an account. This is only for show: the API checks every request itself. */
 export function RequireUser({ roles, children }: { roles?: Role[]; children: React.ReactNode }) {
+  const t = useText(accountTexts);
   const { data, isPending, isError } = useSession();
   const pathname = usePathname();
   const router = useRouter();
@@ -34,14 +37,14 @@ export function RequireUser({ roles, children }: { roles?: Role[]; children: Rea
     return <UserContext value={user}>{children}</UserContext>;
   }
   if (user) {
-    return <PagePlaceholder title="No access" text="Your account cannot open this page." />;
+    return <PagePlaceholder title={t('noAccess')} text={t('noAccessText')} />;
   }
   if (isError) {
-    return <PagePlaceholder title="Not available" text="Please try again in a moment." />;
+    return <PagePlaceholder title={t('unavailable')} text={t('unavailableText')} />;
   }
   return isPending || signedOut ? (
     <p role="status" className="px-4 py-16 text-center text-muted-foreground">
-      Loading
+      {t('loading')}
     </p>
   ) : null;
 }
