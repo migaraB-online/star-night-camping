@@ -1,13 +1,5 @@
 import type { NextConfig } from 'next';
 
-// Scripts are not limited here: Next.js and the theme script put code in the page itself.
-const contentSecurityPolicy = [
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "object-src 'none'",
-].join('; ');
-
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Stop Next.js from writing extra files into the repo.
@@ -17,10 +9,10 @@ const nextConfig: NextConfig = {
     return [
       {
         source: '/:path*',
+        // The Content-Security-Policy is in src/proxy.ts, because it is different for every page view.
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },
-          { key: 'Content-Security-Policy', value: contentSecurityPolicy },
           // The website uses none of these, so nothing on a page may ask for them.
           { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=()' },
           // Browsers ignore this on http://localhost.
