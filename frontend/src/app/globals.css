@@ -3,6 +3,8 @@
 @import 'shadcn/tailwind.css';
 
 @custom-variant dark (&:is(.dark *));
+/* For sizes that do not fit Sinhala, which has longer words: `lang-si:text-4xl` */
+@custom-variant lang-si (&:lang(si));
 
 /* The brand colours, taken from the mountains. Use the tokens below them (primary, muted) when one fits. */
 @theme {

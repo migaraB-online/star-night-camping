@@ -89,6 +89,15 @@ model Settings {
   bookings       Booking[]
 }
 
+/// The monthly report emails that went out, so each month is sent only once.
+model SentReport {
+  year      Int
+  month     Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([year, month])
+}
+
 /// Emails waiting to be sent. Add one with queueEmail. A sent email is deleted.
 model QueuedEmail {
   id        String    @id @default(uuid(7)) @db.Uuid
