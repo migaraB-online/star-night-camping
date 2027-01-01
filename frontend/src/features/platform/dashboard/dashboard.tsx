@@ -2,8 +2,8 @@
 
 import {
   accessScope,
+  type BookingTotals,
   type Dashboard,
-  type DashboardPeriod,
   dashboardSchema,
   formatMoney,
 } from '@star-night/shared';
@@ -72,7 +72,7 @@ function Numbers({ today, month, paymentsToReview }: Dashboard) {
   );
 }
 
-function PeriodFigures({ bookings, revenue }: DashboardPeriod) {
+function PeriodFigures({ bookings, revenue }: BookingTotals) {
   return (
     <>
       <Figure label="Bookings" value={bookings.toLocaleString('en')} />

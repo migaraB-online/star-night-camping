@@ -1,9 +1,16 @@
 // Sri Lanka is 5 hours 30 minutes ahead of UTC all year
 const OFFSET = 5.5 * 60 * 60_000;
 
-/** Midnight in Sri Lanka at the start of the day or month that `now` is in. */
-export function startOf(period: 'day' | 'month', now: Date): Date {
-  const local = new Date(now.getTime() + OFFSET);
-  const day = period === 'day' ? local.getUTCDate() : 1;
-  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), day) - OFFSET);
+/** The date in Sri Lanka at this moment. Months start at 1. */
+export function sriLankaDate(at: Date) {
+  const local = new Date(at.getTime() + OFFSET);
+  return {
+    year: local.getUTCFullYear(),
+    month: local.getUTCMonth() + 1,
+    day: local.getUTCDate(),
+  };
 }
+
+/** Midnight in Sri Lanka at the start of a day. Month 13 is January of the next year. */
+export const sriLankaMidnight = (year: number, month: number, day = 1) =>
+  new Date(Date.UTC(year, month - 1, day) - OFFSET);
