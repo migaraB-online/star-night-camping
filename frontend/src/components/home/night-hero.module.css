@@ -190,6 +190,11 @@
   transform: translateY(calc((1 - var(--progress)) * 90px));
 }
 
+/* Sinhala words are longer. */
+.next:lang(si) {
+  font-size: clamp(36px, min(5.5vw, 9svh), 90px);
+}
+
 :global(.dark) .next {
   color: var(--color-snow);
 }
