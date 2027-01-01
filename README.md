@@ -108,6 +108,12 @@ The owner can change the hold time, the smallest advance, the deposit and the re
 
 To know how much is left, call `getReservedQuantity` from `backend/src/modules/booking/reserved-quantity.service.ts` and take the answer off your own total. It is the largest quantity that is out at one moment inside your dates, so bookings that follow each other are not added together. Pass the open transaction, so the check and the save share one lock. It leaves out holds that ended, and it counts overdue gear until staff complete the booking. For gear, add the rentals and the sales, because both use the same stock.
 
+## Adding to the cart
+
+Put `AddToCart` from `frontend/src/features/booking/add-to-cart.tsx` on your page. Give it the `name` and the `item` to book, which is a `BookableRequest` with the type, id, quantity and dates. Pass `null` as the item until the customer has chosen everything, and the button stays off. The same item on the same dates is added to the line that is already there.
+
+The cart is kept in the browser without prices. The cart page gets the prices and the warnings from `POST /api/v1/cart/check`.
+
 ## Gear stock and prices
 
 Import `equipmentProvider` from `backend/src/modules/equipment/stock.service.ts`. It works for renting and buying, and leaves out damaged, booked and sold gear. Pass the open transaction, and hold the `stockKey` lock while you check and save.

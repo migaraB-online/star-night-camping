@@ -4,7 +4,10 @@ import { site } from '@/lib/site';
 /** A simple mark until the client sends the real logo. */
 export function Logo() {
   return (
-    <Link href="/" className="inline-flex items-center gap-2.5 font-bold whitespace-nowrap">
+    <Link
+      href="/"
+      className="inline-flex items-center gap-2.5 leading-tight font-bold sm:whitespace-nowrap"
+    >
       <svg
         viewBox="0 0 28 24"
         className="w-7"
