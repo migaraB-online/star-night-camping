@@ -73,7 +73,7 @@ export function createApp({ env, logger, db, sendEmail, files, checkDatabase }: 
     }),
     equipmentRouter({ files }),
     experiencesRouter,
-    bookingRouter,
+    bookingRouter({ db }),
   );
   app.use(API_PREFIX, api);
 

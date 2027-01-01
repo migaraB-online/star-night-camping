@@ -8,7 +8,7 @@ interface Change {
 }
 
 /** The largest quantity that is out at one moment. */
-function busiestMoment(changes: Change[]): number {
+export function busiestMoment(changes: Change[]): number {
   // What comes back goes first, so a booking that starts when another ends can use the same item.
   changes.sort((a, b) => a.at - b.at || a.qty - b.qty);
   let out = 0;
