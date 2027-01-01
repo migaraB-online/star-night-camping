@@ -13,6 +13,8 @@ export interface FormField {
   label: string;
   type: 'text' | 'email' | 'password' | 'tel';
   autoComplete: string;
+  /** `numeric` opens the number keys on a phone. */
+  inputMode?: 'numeric';
   hint?: string;
   defaultValue?: string;
 }
@@ -62,7 +64,7 @@ export function SimpleForm<T extends z.ZodType>({
   return (
     <form method="post" noValidate onSubmit={submit}>
       <FieldGroup>
-        {fields.map(({ name, label, type, autoComplete, hint, defaultValue }) => {
+        {fields.map(({ name, label, type, autoComplete, inputMode, hint, defaultValue }) => {
           const invalid = Boolean(errors[name]);
           return (
             <Field key={name} data-invalid={invalid}>
@@ -72,6 +74,7 @@ export function SimpleForm<T extends z.ZodType>({
                 name={name}
                 type={type}
                 autoComplete={autoComplete}
+                inputMode={inputMode}
                 defaultValue={defaultValue}
                 aria-invalid={invalid}
                 aria-describedby={invalid ? `${name}-error` : hint && `${name}-hint`}
