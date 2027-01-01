@@ -12,10 +12,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { useText } from '@/lib/language';
 import { mainNav } from '@/lib/site';
+import { layoutTexts } from '@/texts/layout';
 
 /** The full-screen menu for phones and small tablets. */
 export function MobileMenu() {
+  const t = useText(layoutTexts);
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -24,7 +27,7 @@ export function MobileMenu() {
       <DialogTrigger asChild>
         <Button variant="ghost" size="icon" className="-mr-2.5 lg:hidden">
           <MenuIcon className="size-6" />
-          <span className="sr-only">Menu</span>
+          <span className="sr-only">{t('menu')}</span>
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -34,18 +37,18 @@ export function MobileMenu() {
       >
         <div className="wrap">
           <div className="flex h-20 items-center justify-between">
-            <DialogTitle className="text-base font-bold">Menu</DialogTitle>
+            <DialogTitle className="text-base font-bold">{t('menu')}</DialogTitle>
             <DialogClose asChild>
               <Button variant="ghost" size="icon" className="-mr-2.5">
                 <XIcon className="size-6" />
-                <span className="sr-only">Close</span>
+                <span className="sr-only">{t('close')}</span>
               </Button>
             </DialogClose>
           </div>
-          <nav aria-label="Main" className="mt-6 grid gap-5">
-            {mainNav.map(({ href, label }) => (
+          <nav aria-label={t('mainNav')} className="mt-6 grid gap-5">
+            {mainNav.map(({ href, text }) => (
               <Link key={href} href={href} onClick={close} className="poster text-6xl">
-                {label}
+                {t(text)}
               </Link>
             ))}
           </nav>
