@@ -5,7 +5,14 @@ import { createContext, useContext } from 'react';
 
 const LanguageContext = createContext<Language>('en');
 
-export const LanguageProvider = LanguageContext.Provider;
+interface LanguageProviderProps {
+  value: Language;
+  children: React.ReactNode;
+}
+
+export function LanguageProvider({ value, children }: LanguageProviderProps) {
+  return <LanguageContext value={value}>{children}</LanguageContext>;
+}
 export const useLanguage = () => useContext(LanguageContext);
 
 /** For client components: `const t = useText(layoutTexts)`, then `t('signIn')`. */

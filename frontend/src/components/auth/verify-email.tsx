@@ -7,11 +7,14 @@ import { ResendVerifyEmail } from '@/components/auth/resend-verify-email';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { api } from '@/lib/api';
+import { useText } from '@/lib/language';
 import { linkToken } from '@/lib/link-token';
 import { useRefetchSession, useSession } from '@/lib/session';
+import { accountTexts } from '@/texts/account';
 
 /** Needs a click, because some email apps open links by themselves to check them. */
 export function VerifyEmail() {
+  const t = useText(accountTexts);
   const { data, isPending, isError } = useSession();
   const refetchSession = useRefetchSession();
   const verify = useMutation({
@@ -23,51 +26,51 @@ export function VerifyEmail() {
 
   if (isPending) {
     return (
-      <AuthPage title="Confirm your email">
+      <AuthPage title={t('confirmEmail')}>
         <p role="status" className="text-muted-foreground">
-          Loading
+          {t('loading')}
         </p>
       </AuthPage>
     );
   }
   if (isError) {
     return (
-      <AuthPage title="Confirm your email">
-        <FieldError>We could not reach the website. Please try again in a moment.</FieldError>
+      <AuthPage title={t('confirmEmail')}>
+        <FieldError>{t('noConnection')}</FieldError>
       </AuthPage>
     );
   }
   if (!user) {
     return (
-      <AuthPage title="Confirm your email">
-        <p className="text-muted-foreground">
-          Please <TextLink href={`/sign-in?next=/verify-email#${linkToken()}`}>sign in</TextLink>{' '}
-          first. Then you come back here to confirm your email.
+      <AuthPage title={t('confirmEmail')}>
+        <p className="text-muted-foreground">{t('signInFirst')}</p>
+        <p className="mt-6 text-sm">
+          <TextLink href={`/sign-in?next=/verify-email#${linkToken()}`}>{t('signIn')}</TextLink>
         </p>
       </AuthPage>
     );
   }
   if (user.emailVerified) {
     return (
-      <AuthPage title="Email confirmed">
+      <AuthPage title={t('emailConfirmed')}>
         <p role="status" className="break-words text-muted-foreground">
-          Thank you. We will send your booking messages to {user.email}.
+          {t('emailConfirmedText', { email: user.email })}
         </p>
         <p className="mt-6 text-sm">
-          <TextLink href="/account">Go to your account</TextLink>
+          <TextLink href="/account">{t('goToAccount')}</TextLink>
         </p>
       </AuthPage>
     );
   }
   return (
-    <AuthPage title="Confirm your email">
+    <AuthPage title={t('confirmEmail')}>
       <p className="mb-6 break-words text-muted-foreground">
-        Is {user.email} your email? We will send your booking messages there.
+        {t('isYourEmail', { email: user.email })}
       </p>
       <div className="grid gap-4">
         {verify.isError && <FieldError>{verify.error.message}</FieldError>}
         <Button size="lg" disabled={verify.isPending} onClick={() => verify.mutate()}>
-          {verify.isPending ? 'Please wait' : 'Yes, confirm it'}
+          {verify.isPending ? t('wait') : t('confirm')}
         </Button>
         {verify.isError && <ResendVerifyEmail />}
       </div>

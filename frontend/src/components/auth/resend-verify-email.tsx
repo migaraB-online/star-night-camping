@@ -5,8 +5,11 @@ import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { api } from '@/lib/api';
+import { useText } from '@/lib/language';
+import { accountTexts } from '@/texts/account';
 
 export function ResendVerifyEmail() {
+  const t = useText(accountTexts);
   const resend = useMutation({
     mutationFn: () => api('/me/verify-email/resend', okSchema, { method: 'POST' }),
   });
@@ -14,14 +17,14 @@ export function ResendVerifyEmail() {
   if (resend.isSuccess) {
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        We sent a new link. If you do not see it, look in your spam folder.
+        {t('resent')}
       </p>
     );
   }
   return (
     <div className="grid justify-items-start gap-2">
       <Button variant="outline" disabled={resend.isPending} onClick={() => resend.mutate()}>
-        {resend.isPending ? 'Please wait' : 'Send a new link'}
+        {resend.isPending ? t('wait') : t('resend')}
       </Button>
       {resend.isError && <FieldError>{resend.error.message}</FieldError>}
     </div>
