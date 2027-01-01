@@ -90,6 +90,8 @@ Keep secret links and codes out of the queue, because its text is saved in the d
 
 Emails that could not be sent stay in the `QueuedEmail` table with the reason. To send real emails, set `RESEND_API_KEY` and `EMAIL_FROM` in `backend/.env`. Be careful: with your own domain they go to real people.
 
+On the first day of the month at 6:00 in Sri Lanka, every owner gets last month's report. `SentReport` remembers which months went out, so a restart never sends one twice.
+
 ## Photos and payment slips
 
 Files are kept on Cloudinary. Set `CLOUDINARY_URL` in `backend/.env` to try it. Without it the rest of the API still works. Files can be up to 5 MB, and the API looks inside them to check the real type.
