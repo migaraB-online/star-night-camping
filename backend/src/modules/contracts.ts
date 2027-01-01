@@ -62,3 +62,13 @@ export interface FileStorage {
  */
 export const stockKey = ({ type, id }: BookableRef) =>
   `${type === 'EQUIPMENT_RENTAL' || type === 'EQUIPMENT_SALE' ? 'EQUIPMENT' : type}:${id}`;
+
+/**
+ * Waits for these items and holds them until the transaction ends. Call it before you check or
+ * change stock, once, with every item. It sorts them, so two checkouts cannot block each other.
+ */
+export async function lockStock(tx: Transaction, items: BookableRef[]): Promise<void> {
+  for (const key of [...new Set(items.map(stockKey))].sort()) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+  }
+}

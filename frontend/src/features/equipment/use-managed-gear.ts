@@ -32,7 +32,7 @@ export const useManagedGear = (id: string) =>
   });
 
 /** Loads all gear again after a change, also on the pages for customers. */
-function useGearMutation<Input, Output>(change: (input: Input) => Promise<Output>) {
+export function useGearMutation<Input, Output>(change: (input: Input) => Promise<Output>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: change,

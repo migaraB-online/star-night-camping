@@ -13,6 +13,8 @@ interface AdminListProps<T> {
   title: string;
   /** The address of this page, such as /admin/customers. */
   path: string;
+  /** Other values to keep in the address, such as a chosen date. */
+  params?: Record<string, string>;
   search: string;
   /** What people can search for, such as "Name, email or phone". */
   searchLabel: string;
@@ -33,6 +35,7 @@ interface AdminListProps<T> {
 export function AdminList<T>({
   title,
   path,
+  params,
   search,
   searchLabel,
   result: { data, error, isPlaceholderData },
@@ -42,7 +45,7 @@ export function AdminList<T>({
 }: AdminListProps<T>) {
   // The search and the page are in the address, so the back button works.
   const hrefFor = (search: string, page = 1) => {
-    const query = new URLSearchParams();
+    const query = new URLSearchParams(params);
     if (search) query.set('search', search);
     if (page > 1) query.set('page', String(page));
     return `${path}${query.size ? `?${query}` : ''}`;

@@ -8,6 +8,20 @@ import { rentalDays } from './rental-days.js';
 
 const FAR_FUTURE = '9999-12-31T00:00:00.000Z';
 
+/** The dates from now on, for what can never come back. */
+export const fromNowOn = () => ({ start: new Date().toISOString(), end: FAR_FUTURE });
+
+/** How many are taken inside these dates. Renting and buying use the same stock. */
+export async function countBooked(
+  db: Transaction,
+  id: string,
+  dates: { start: string; end: string },
+): Promise<number> {
+  const rented = await getReservedQuantity(db, { type: 'EQUIPMENT_RENTAL', id, ...dates });
+  const sold = await getReservedQuantity(db, { type: 'EQUIPMENT_SALE', id });
+  return rented + sold;
+}
+
 /** Finds the gear with its price, or nothing if it is not offered this way. */
 async function findGear(db: Transaction, { type, id }: BookableRequest) {
   if (type !== 'EQUIPMENT_RENTAL' && type !== 'EQUIPMENT_SALE') {
@@ -22,20 +36,14 @@ async function findGear(db: Transaction, { type, id }: BookableRequest) {
 
 async function checkAvailability(db: Transaction, request: BookableRequest): Promise<Availability> {
   const item = await findGear(db, request);
-  const now = new Date();
-  const isPast = request.type !== 'EQUIPMENT_SALE' && new Date(request.start) < now;
+  const isPast = request.type !== 'EQUIPMENT_SALE' && new Date(request.start) < new Date();
   if (!item || isPast) return { available: false, remaining: 0 };
 
   // Sold gear never comes back, so a sale must leave enough for every later rental.
   const dates =
-    request.type === 'EQUIPMENT_SALE'
-      ? { start: now.toISOString(), end: FAR_FUTURE }
-      : { start: request.start, end: request.end };
-  const { id } = item;
-  const rented = await getReservedQuantity(db, { type: 'EQUIPMENT_RENTAL', id, ...dates });
-  const sold = await getReservedQuantity(db, { type: 'EQUIPMENT_SALE', id });
-
-  const remaining = Math.max(item.stockQty - item.damagedQty - rented - sold, 0);
+    request.type === 'EQUIPMENT_SALE' ? fromNowOn() : { start: request.start, end: request.end };
+  const booked = await countBooked(db, item.id, dates);
+  const remaining = Math.max(item.stockQty - item.damagedQty - booked, 0);
   return { available: request.qty <= remaining, remaining };
 }
 

@@ -121,7 +121,7 @@ Save `customerEmail` as `emailSchema` returns it. Then the bookings join the acc
 
 ## Gear stock and prices
 
-Import `equipmentProvider` from `backend/src/modules/equipment/stock.service.ts`. It works for renting and buying, and leaves out damaged, booked and sold gear. Pass the open transaction, and hold the `stockKey` lock while you check and save.
+Import `equipmentProvider` from `backend/src/modules/equipment/stock.service.ts`. It works for renting and buying, and leaves out damaged, booked and sold gear. Pass the open transaction, and call `lockStock` from `contracts.ts` with all items before you check and save. It also works for safaris and packages.
 
 For a rental, `unitPrice` is the price for one day. Always use `total`, because it already includes the days and the quantity. One day is up to 36 hours, and each extra day adds 24 hours.
 

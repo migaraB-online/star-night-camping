@@ -20,3 +20,6 @@ export function thisMonth(): { year: number; month: number } {
   const read = (type: 'year' | 'month') => Number(parts.find((part) => part.type === type)?.value);
   return { year: read('year'), month: read('month') };
 }
+
+/** Today in Sri Lanka, written like the value of a date field: 2027-01-31 */
+export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
