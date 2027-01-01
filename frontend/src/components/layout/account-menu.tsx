@@ -3,7 +3,9 @@
 import { cn } from 'cn';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { useText } from '@/lib/language';
 import { useSession, useSignOut } from '@/lib/session';
+import { layoutTexts } from '@/texts/layout';
 
 interface AccountMenuProps {
   className?: string;
@@ -14,6 +16,7 @@ interface AccountMenuProps {
 export function AccountMenu({ className, onNavigate }: AccountMenuProps) {
   const { data, isPending } = useSession();
   const signOut = useSignOut();
+  const t = useText(layoutTexts);
 
   // Keeps the space free, so the header does not jump.
   if (isPending) return <div className={cn('h-11 w-44', className)} />;
@@ -23,12 +26,12 @@ export function AccountMenu({ className, onNavigate }: AccountMenuProps) {
       <div className={cn('flex items-center gap-1', className)}>
         <Button asChild variant="ghost">
           <Link href="/sign-in" onClick={onNavigate}>
-            Sign in
+            {t('signIn')}
           </Link>
         </Button>
         <Button asChild>
           <Link href="/register" onClick={onNavigate}>
-            Register
+            {t('register')}
           </Link>
         </Button>
       </div>
@@ -40,17 +43,17 @@ export function AccountMenu({ className, onNavigate }: AccountMenuProps) {
       {data.user.role !== 'CUSTOMER' && (
         <Button asChild variant="ghost">
           <Link href="/admin" onClick={onNavigate}>
-            Admin
+            {t('admin')}
           </Link>
         </Button>
       )}
       <Button asChild variant="ghost">
         <Link href="/account" onClick={onNavigate}>
-          Account
+          {t('account')}
         </Link>
       </Button>
       <Button variant="outline" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
-        {signOut.isError ? 'Could not sign out. Try again' : 'Sign out'}
+        {t(signOut.isError ? 'signOutFailed' : 'signOut')}
       </Button>
     </div>
   );

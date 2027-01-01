@@ -5,43 +5,33 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { AuthPage, TextLink } from '@/components/auth/auth-page';
-import { emailField, newPasswordField } from '@/components/auth/fields';
-import { type FormField, SimpleForm } from '@/components/form/simple-form';
+import { useAuthFields } from '@/components/auth/fields';
+import { SimpleForm } from '@/components/form/simple-form';
 import { api } from '@/lib/api';
+import { useText } from '@/lib/language';
 import { useSession, useSetSession } from '@/lib/session';
+import { accountTexts } from '@/texts/account';
 
 const forms = {
   signIn: {
-    title: 'Sign in',
+    title: 'signIn',
     path: '/auth/sign-in',
     schema: signInSchema,
-    fields: [
-      emailField,
-      {
-        name: 'password',
-        label: 'Password',
-        type: 'password',
-        autoComplete: 'current-password',
-      },
-    ] satisfies FormField[],
-    other: { text: 'New here?', href: '/register', label: 'Create an account' },
+    other: { text: 'newHere', href: '/register', label: 'register' },
   },
   register: {
-    title: 'Create an account',
+    title: 'register',
     path: '/auth/register',
     schema: registerSchema,
-    fields: [
-      { name: 'name', label: 'Name', type: 'text', autoComplete: 'name' },
-      emailField,
-      newPasswordField,
-    ] satisfies FormField[],
-    other: { text: 'Already have an account?', href: '/sign-in', label: 'Sign in' },
+    other: { text: 'haveAccount', href: '/sign-in', label: 'signIn' },
   },
 } as const;
 
 /** `next` is where to go afterwards. Pass it through `safePath` first. */
 export function AuthForm({ kind, next }: { kind: keyof typeof forms; next: string }) {
-  const { title, path, schema, fields, other } = forms[kind];
+  const t = useText(accountTexts);
+  const { title, path, schema, other } = forms[kind];
+  const { nameField, emailField, passwordField, newPasswordField } = useAuthFields();
   const router = useRouter();
   const session = useSession();
   const setSession = useSetSession();
@@ -58,11 +48,15 @@ export function AuthForm({ kind, next }: { kind: keyof typeof forms; next: strin
   }, [signedIn, next, router]);
 
   return (
-    <AuthPage title={title}>
+    <AuthPage title={t(title)}>
       <SimpleForm
         schema={schema}
-        fields={fields}
-        submitLabel={title}
+        fields={
+          kind === 'signIn'
+            ? [emailField, passwordField]
+            : [nameField, emailField, newPasswordField]
+        }
+        submitLabel={t(title)}
         busy={submit.isPending || signedIn}
         error={submit.error?.message}
         onSubmit={(values) => submit.mutate(values)}
@@ -70,12 +64,14 @@ export function AuthForm({ kind, next }: { kind: keyof typeof forms; next: strin
       <div className="mt-6 grid gap-2 text-sm text-muted-foreground">
         {kind === 'signIn' && (
           <p>
-            <TextLink href="/forgot-password">Forgot your password?</TextLink>
+            <TextLink href="/forgot-password">{t('forgot')}</TextLink>
           </p>
         )}
         <p>
-          {other.text}{' '}
-          <TextLink href={`${other.href}?next=${encodeURIComponent(next)}`}>{other.label}</TextLink>
+          {t(other.text)}{' '}
+          <TextLink href={`${other.href}?next=${encodeURIComponent(next)}`}>
+            {t(other.label)}
+          </TextLink>
         </p>
       </div>
     </AuthPage>

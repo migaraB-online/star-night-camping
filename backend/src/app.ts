@@ -78,7 +78,7 @@ export function createApp({ env, logger, db, sendEmail, files, checkDatabase }: 
       secureCookies: env.NODE_ENV === 'production',
     }),
     equipmentRouter({ db, files }),
-    experiencesRouter,
+    experiencesRouter({ db }),
     bookingRouter({ db, sendEmail, webUrl }),
   );
   app.use(API_PREFIX, api);

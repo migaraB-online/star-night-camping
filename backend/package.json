@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "make-owner": "tsx src/scripts/make-owner.ts",
+    "db:backup": "tsx src/scripts/backup.ts",
+    "db:restore": "tsx src/scripts/restore.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
@@ -30,6 +32,7 @@
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
     "prisma": "7.10.1",
+    "write-excel-file": "^4.1.23",
     "zod": "^4.6.0"
   },
   "devDependencies": {
@@ -38,6 +41,7 @@
     "@types/express": "^5.0.6",
     "@types/pdfkit": "^0.17.7",
     "@types/supertest": "^7.2.0",
+    "read-excel-file": "^9.3.32",
     "supertest": "^7.3.0",
     "tsx": "^4.23.0"
   }

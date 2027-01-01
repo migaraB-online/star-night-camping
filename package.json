@@ -24,6 +24,8 @@
     "make-owner": "npm run make-owner -w backend --",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
+    "db:backup": "npm run db:backup -w backend",
+    "db:restore": "npm run db:restore -w backend --",
     "db:generate": "npm run db:generate -w backend",
     "db:migrate": "npm run db:migrate -w backend",
     "db:deploy": "npm run db:deploy -w backend",

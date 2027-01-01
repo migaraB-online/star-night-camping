@@ -18,6 +18,10 @@ backend/src/generated/
 .env.*
 !.env.example
 
+# Database backups hold customer data
+/backups/
+*.dump
+
 # Test output
 playwright-report/
 test-results/
