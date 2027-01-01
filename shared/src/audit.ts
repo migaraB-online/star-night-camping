@@ -12,6 +12,8 @@ export const AUDIT_ACTIONS = {
   'staff.disable': 'Disabled staff',
   'staff.enable': 'Enabled staff',
   'settings.update': 'Changed settings',
+  'gear.price': 'Changed gear price',
+  'gear.delete': 'Deleted gear',
 } as const;
 export type AuditAction = keyof typeof AUDIT_ACTIONS;
 

@@ -1,7 +1,8 @@
 import { defineRailway, github, project, service } from 'railway/iac';
 
-// The staging servers. After changing this file, run `railway config plan` to see what would change
-// and `railway config apply` to do it. Merging alone does not apply it.
+// The servers of staging and production. After changing this file, run `railway config plan` to see
+// what would change and `railway config apply` to do it. Merging alone does not apply it. It works on
+// the environment you chose last, so check that first with `railway status`.
 const repo = github('migaraB-online/star-night-camping', { branch: 'main' });
 // Close to Sri Lanka. The Neon database must be in Singapore too, or every page gets slow.
 const region = { 'asia-southeast1-eqsg3a': 1 };
@@ -14,13 +15,16 @@ const sharedFiles = [
 ];
 
 export default defineRailway((ctx) => {
-  if (!ctx.isEnvironment('staging')) {
-    throw new Error('This file is only for staging. Run `railway environment staging` first.');
+  const production = ctx.isEnvironment('production');
+  if (!production && !ctx.isEnvironment('staging')) {
+    throw new Error('Choose one first: `railway environment staging` or `production`.');
   }
+  // Staging follows main. Production only changes with a release, see .github/workflows/release.yml.
+  const source = production ? {} : { source: repo };
 
   // Has no public address. Visitors reach it through the website.
   const api = service('api', {
-    source: repo,
+    ...source,
     build: {
       buildCommand: 'npm run build:shared && npm run build -w backend',
       watchPatterns: ['backend/**', ...sharedFiles],
@@ -39,7 +43,7 @@ export default defineRailway((ctx) => {
   });
 
   const web = service('web', {
-    source: repo,
+    ...source,
     build: {
       buildCommand: 'npm run build:shared && npm run build -w frontend',
       watchPatterns: ['frontend/**', ...sharedFiles],
@@ -52,7 +56,7 @@ export default defineRailway((ctx) => {
       NEXT_PUBLIC_API_URL: 'https://${{RAILWAY_PUBLIC_DOMAIN}}',
       API_INTERNAL_URL: 'http://${{api.RAILWAY_PRIVATE_DOMAIN}}:${{api.PORT}}',
       RAILWAY_DEPLOYMENT_DRAINING_SECONDS: '12',
-      HIDE_FROM_SEARCH: 'true',
+      HIDE_FROM_SEARCH: production ? 'false' : 'true',
     },
   });
 
@@ -66,6 +70,7 @@ export default defineRailway((ctx) => {
         'api/CLOUDINARY_URL',
         'api/RESEND_API_KEY',
         'api/EMAIL_FROM',
+        'api/ALERT_EMAIL',
       ],
     },
     resources: [api, web],

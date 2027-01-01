@@ -41,12 +41,8 @@ function refreshSession(): Promise<boolean> {
   return refreshing;
 }
 
-/** Calls the API, checks the response against a shared schema and throws ApiError on failure. */
-export async function api<T extends z.ZodType>(
-  path: `/${string}`,
-  schema: T,
-  { body, ...init }: ApiOptions = {},
-): Promise<z.output<T>> {
+/** Calls the API and throws ApiError on failure. */
+async function request(path: `/${string}`, { body, ...init }: ApiOptions = {}): Promise<Response> {
   if (!baseUrl) throw new Error('NEXT_PUBLIC_API_URL is not set. See frontend/.env.example.');
 
   const send = () =>
@@ -81,5 +77,25 @@ export async function api<T extends z.ZodType>(
     );
   }
 
-  return schema.parse(await response.json());
+  return response;
+}
+
+/** Calls the API, checks the response against a shared schema and throws ApiError on failure. */
+export async function api<T extends z.ZodType>(
+  path: `/${string}`,
+  schema: T,
+  options?: ApiOptions,
+): Promise<z.output<T>> {
+  return schema.parse(await (await request(path, options)).json());
+}
+
+/** Gets a file from the API and saves it on the visitor's device. */
+export async function downloadFile(path: `/${string}`, name: string): Promise<void> {
+  const url = URL.createObjectURL(await (await request(path)).blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  // Some browsers start reading the file a little later.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

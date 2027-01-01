@@ -3,6 +3,7 @@ import type { CurrentUser, ResetPasswordInput } from '@star-night/shared';
 import { AppError } from '../../../lib/app-error.js';
 import type { SendEmail } from '../../../lib/mailer.js';
 import type { Database } from '../../../lib/prisma.js';
+import { joinGuestBookings } from '../../booking/guest/guest-links.service.js';
 import { clearAttempts } from './attempts.js';
 import { claimLink, createLinkToken, findLinkOwner, STAFF_LINK_LIFETIME } from './email-links.js';
 import { endAllSessions } from './sessions.js';
@@ -56,6 +57,7 @@ export async function verifyEmail(db: Database, user: CurrentUser, token: string
       where: { id: user.id, emailVerifiedAt: null },
       data: { emailVerifiedAt: new Date() },
     });
+    await joinGuestBookings(tx, user.id);
   });
 }
 
@@ -124,6 +126,7 @@ export async function resetPassword(
       where: { id: userId, emailVerifiedAt: null },
       data: { emailVerifiedAt: new Date() },
     });
+    await joinGuestBookings(tx, userId);
     await endAllSessions(tx, userId);
     // Wrong guesses made before the reset should not keep them waiting.
     await clearAttempts(tx, user.email, ip);
