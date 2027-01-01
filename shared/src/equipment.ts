@@ -94,7 +94,28 @@ const noPrice = { path: ['rentPricePerDay'], message: 'Enter a price for renting
 export const gearChangeSchema = gearFields.refine(hasPrice, noPrice);
 export type GearChange = z.infer<typeof gearChangeSchema>;
 
-export const newGearSchema = gearFields
-  .extend({ stockQty: wholeNumberSchema(10_000) })
-  .refine(hasPrice, noPrice);
+/** Only the total. Booked and damaged gear is counted, not typed. */
+export const stockChangeSchema = z.object({ stockQty: wholeNumberSchema(10_000) });
+export type StockChange = z.infer<typeof stockChangeSchema>;
+
+export const newGearSchema = gearFields.extend(stockChangeSchema.shape).refine(hasPrice, noPrice);
 export type NewGear = z.infer<typeof newGearSchema>;
+
+/** The stock of one item on one day. */
+export const gearStockSchema = gearSchema.pick({ id: true, name: true, category: true }).extend({
+  /** Everything we own, including damaged gear */
+  stockQty: z.number().int(),
+  damagedQty: z.number().int(),
+  /** Rented at the busiest moment of the day, and sold but not picked up yet */
+  bookedQty: z.number().int(),
+  /** Below 0 when more is booked than we can give, such as after damage */
+  availableQty: z.number().int(),
+});
+export type GearStock = z.infer<typeof gearStockSchema>;
+
+/** Query string of the stock list: ?date=2027-01-31&search=&page=&limit= The day is in Sri Lanka. */
+export const gearStockQuerySchema = managedGearQuerySchema.extend({ date: z.iso.date() });
+export type GearStockQuery = z.infer<typeof gearStockQuerySchema>;
+
+export const gearStockListSchema = paginatedSchema(gearStockSchema);
+export type GearStockList = z.infer<typeof gearStockListSchema>;

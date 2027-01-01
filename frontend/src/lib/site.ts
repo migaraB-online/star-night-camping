@@ -16,6 +16,7 @@ export const adminNav: { href: string; label: string; permission: Permission }[]
   { href: '/admin', label: 'Dashboard', permission: 'report:view' },
   { href: '/admin/reports', label: 'Reports', permission: 'report:view' },
   { href: '/admin/equipment', label: 'Camping gear', permission: 'catalogue:write' },
+  { href: '/admin/stock', label: 'Gear stock', permission: 'catalogue:write' },
   { href: '/admin/customers', label: 'Customers', permission: 'customer:manage' },
   { href: '/admin/staff', label: 'Staff', permission: 'staff:manage' },
   { href: '/admin/audit-log', label: 'Change history', permission: 'audit-log:view' },

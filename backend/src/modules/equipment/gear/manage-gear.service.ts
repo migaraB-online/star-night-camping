@@ -27,17 +27,20 @@ const toManaged = (files: FileStorage, item: Item): ManagedGear => ({
   photos: item.photos.map(({ fileId }) => ({ fileId, url: files.photoUrl(fileId, PHOTO_WIDTH) })),
 });
 
+/** Finds gear by its name or category. Archived gear is left out. */
+export const matchingGear = (search: string): Prisma.EquipmentItemWhereInput => ({
+  archivedAt: null,
+  ...(search && {
+    OR: [{ name: contains(search) }, { category: { name: contains(search) } }],
+  }),
+});
+
 export async function listManagedGear(
   db: Database,
   files: FileStorage,
   { search, page, limit }: ManagedGearQuery,
 ): Promise<ManagedGearList> {
-  const where: Prisma.EquipmentItemWhereInput = {
-    archivedAt: null,
-    ...(search && {
-      OR: [{ name: contains(search) }, { category: { name: contains(search) } }],
-    }),
-  };
+  const where = matchingGear(search);
   const [items, total] = await db.$transaction([
     db.equipmentItem.findMany({
       where,
@@ -64,7 +67,7 @@ export const getManagedGear = async (db: Database, files: FileStorage, id: strin
   toManaged(files, await findGear(db, id));
 
 /** Holds the gear until the transaction ends, so two changes take turns. */
-async function lockGear(tx: Transaction, id: string): Promise<Item> {
+export async function lockGear(tx: Transaction, id: string): Promise<Item> {
   await tx.$queryRaw`SELECT 1 FROM "EquipmentItem" WHERE "id" = ${id}::uuid FOR NO KEY UPDATE`;
   return findGear(tx, id);
 }
