@@ -3,11 +3,15 @@
 import { type ForgotPasswordInput, forgotPasswordSchema, okSchema } from '@star-night/shared';
 import { useMutation } from '@tanstack/react-query';
 import { AuthPage, TextLink } from '@/components/auth/auth-page';
-import { emailField } from '@/components/auth/fields';
+import { useAuthFields } from '@/components/auth/fields';
 import { SimpleForm } from '@/components/form/simple-form';
 import { api } from '@/lib/api';
+import { useText } from '@/lib/language';
+import { accountTexts } from '@/texts/account';
 
 export function ForgotPasswordForm() {
+  const t = useText(accountTexts);
+  const { emailField } = useAuthFields();
   const send = useMutation({
     mutationFn: (body: ForgotPasswordInput) =>
       api('/auth/forgot-password', okSchema, { method: 'POST', body }),
@@ -15,30 +19,27 @@ export function ForgotPasswordForm() {
 
   if (send.isSuccess) {
     return (
-      <AuthPage title="Check your email">
+      <AuthPage title={t('checkEmail')}>
         <p role="status" className="text-muted-foreground">
-          If there is an account for {send.variables.email}, we have sent a link to choose a new
-          password. It works for 1 hour. If you do not see it, look in your spam folder.
+          {t('linkSent', { email: send.variables.email })}
         </p>
       </AuthPage>
     );
   }
 
   return (
-    <AuthPage title="Forgot your password?">
-      <p className="mb-6 text-muted-foreground">
-        Enter your email and we will send you a link to choose a new one.
-      </p>
+    <AuthPage title={t('forgot')}>
+      <p className="mb-6 text-muted-foreground">{t('forgotText')}</p>
       <SimpleForm
         schema={forgotPasswordSchema}
         fields={[emailField]}
-        submitLabel="Send the link"
+        submitLabel={t('sendLink')}
         busy={send.isPending}
         error={send.error?.message}
         onSubmit={(values) => send.mutate(values)}
       />
       <p className="mt-6 text-sm">
-        <TextLink href="/sign-in">Back to sign in</TextLink>
+        <TextLink href="/sign-in">{t('backToSignIn')}</TextLink>
       </p>
     </AuthPage>
   );
