@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react';
 import { TentArt } from '@/components/home/art';
 import { Stars } from '@/components/home/stars';
 import { Button } from '@/components/ui/button';
+import { useText } from '@/lib/language';
+import { homeTexts } from '@/texts/home';
 import styles from './night-hero.module.css';
 
 /** From the far peaks to the near trees. Near layers move down and grow more, like real distance. */
@@ -88,6 +90,7 @@ function useDepth() {
 }
 
 export function NightHero() {
+  const t = useText(homeTexts);
   const { track, scene } = useDepth();
 
   useEffect(() => {
@@ -112,11 +115,11 @@ export function NightHero() {
       <section ref={scene} className={styles.scene}>
         <Stars className="absolute inset-0 hidden size-full dark:block" />
         <div className={styles.sun} aria-hidden />
-        <h1 className={`poster ${styles.title}`} data-speed="-0.1" data-zoom="0">
+        <h1 lang="en" className={`poster ${styles.title}`} data-speed="-0.1" data-zoom="0">
           Star <br />
           Night<span className="sr-only"> Camping</span>
         </h1>
-        <h2 className={`poster ${styles.next}`}>Everything for one night outside</h2>
+        <h2 className={`poster ${styles.next}`}>{t('everything')}</h2>
         {mountains.slice(0, -1)}
         <div className={styles.camp} data-speed="0.72" data-zoom="1.5">
           <TentArt className="relative w-full" />
@@ -127,10 +130,10 @@ export function NightHero() {
         <div className={`dark text-foreground ${styles.intro}`}>
           <div className="wrap flex flex-col items-center gap-3.5 text-center lg:flex-row lg:justify-between lg:gap-5 lg:text-left">
             <p className="text-lg leading-tight font-medium text-balance lg:max-w-[26ch] lg:text-[clamp(1.2rem,2vw,1.75rem)]">
-              Camping gear, tuk tuk safaris and full nights out with a bonfire.
+              {t('intro')}
             </p>
             <Button asChild size="lg" className="w-full lg:w-auto">
-              <a href="#offers">Plan your night</a>
+              <a href="#offers">{t('plan')}</a>
             </Button>
           </div>
         </div>

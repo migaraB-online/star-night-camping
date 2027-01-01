@@ -56,6 +56,14 @@ Staging is our online test copy. It runs on Railway with a Neon database, and ev
 - New migrations run before the new API version starts. If one fails, the old version stays online.
 - Database passwords are only in Railway.
 
+## Production
+
+The live site runs on Railway too, in the environment `production`, with its own database.
+
+- A merge never changes it. To release, tag a commit of `main` with `git tag v1.0.0` and `git push origin v1.0.0`. All checks run again before it goes online.
+- Emails about errors go to `ALERT_EMAIL`, at most one an hour. Everything we log with `logger.error` counts, so use `logger.warn` for things that fix themselves. Keep names and emails out of the message, and put the error in `err`.
+- `npm run db:backup` saves a database in `backups/`, and `npm run db:restore -- <file>` puts it in an empty one. Set `BACKUP_URL` and `RESTORE_URL` in `backend/.env`. Docker must be running. Backups hold customer data, so never commit or share them.
+
 ## Commands
 
 | Command                         | What it does                                       |
@@ -82,6 +90,16 @@ The colours, fonts and shared sizes are in `frontend/src/app/globals.css`. Pleas
 - `dark` on the wrapper of a dark section, so buttons and text switch by themselves
 - The website has a light and a dark theme. The names above work in both, but check your page in each one
 
+## Languages
+
+The website is in English and Sinhala. The switch in the header saves the choice in a cookie, and the server sends the page in that language.
+
+- Put the texts of your module in one file, such as `frontend/src/texts/equipment.ts`, like `layout.ts` there. English must be complete. A missing Sinhala text shows the English one.
+- In a client component use `const t = useText(equipmentTexts)` from `@/lib/language`. In a server component use `const t = await getText(equipmentTexts)` from `@/lib/language-server`. Then write `t('title')`.
+- Write `{name}` in a text for a part that changes, and call `t('hello', { name })`. Never join pieces of a sentence, because the order is different in Sinhala.
+- Messages from a form check or the API stay English in the code. Add the Sinhala in `shared/src/messages.ts`, and show them with `useMessage` from `@/lib/language`. `SimpleForm` does that by itself.
+- The admin pages stay in English for now.
+
 ## Emails
 
 Call `queueEmail` from `backend/src/lib/email-queue.ts` in the same transaction as the change. The email goes out a moment later, and is tried again for almost a day when it fails, so it never breaks a booking.
@@ -89,6 +107,8 @@ Call `queueEmail` from `backend/src/lib/email-queue.ts` in the same transaction 
 Keep secret links and codes out of the queue, because its text is saved in the database. Send those after the transaction with `sendEmail`, like the account emails do. If you answer the request first, wrap the send in `inBackground`, so a server that is stopping waits for it.
 
 Emails that could not be sent stay in the `QueuedEmail` table with the reason. To send real emails, set `RESEND_API_KEY` and `EMAIL_FROM` in `backend/.env`. Be careful: with your own domain they go to real people.
+
+On the first day of the month at 6:00 in Sri Lanka, every owner gets last month's report. `SentReport` remembers which months went out, so a restart never sends one twice.
 
 ## Photos and payment slips
 
@@ -108,6 +128,17 @@ The owner can change the hold time, the smallest advance, the deposit and the re
 
 To know how much is left, call `getReservedQuantity` from `backend/src/modules/booking/reserved-quantity.service.ts` and take the answer off your own total. It is the largest quantity that is out at one moment inside your dates, so bookings that follow each other are not added together. Pass the open transaction, so the check and the save share one lock. It leaves out holds that ended, and it counts overdue gear until staff complete the booking. For gear, add the rentals and the sales, because both use the same stock.
 
+## Booking without an account
+
+A visitor confirms their email with a code, and later opens the booking with a private link. The code is in `backend/src/modules/booking/guest/`, and the checks are in `shared/src/guest.ts`.
+
+1. The checkout calls `POST /api/v1/guest/code`, then `POST /api/v1/guest/code/check`. The answer has a `proof`, which the website sends with the booking. It works for one hour.
+2. When you make the booking, look for the `checkoutKey` first. If it is new, call `claimGuestProof` in the same transaction and save the `userId` it returns. If the booking fails, the proof can be used again.
+3. After the transaction, call `sendBookingLink` inside `inBackground`. The link opens `/booking#<token>`.
+4. On that page, `POST /api/v1/guest/booking` gives the booking. For a slip, get the booking with `findBookingByLink`.
+
+Save `customerEmail` as `emailSchema` returns it. Then the bookings join the account by themselves when the person signs up and confirms that email.
+
 ## Gear stock and prices
 
 Import `equipmentProvider` from `backend/src/modules/equipment/stock.service.ts`. It works for renting and buying, and leaves out damaged, booked and sold gear. Pass the open transaction, and hold the `stockKey` lock while you check and save.
@@ -117,6 +148,10 @@ For a rental, `unitPrice` is the price for one day. Always use `total`, because 
 ## Change history
 
 The owner can see who changed what in the admin area. Call `recordAudit` for payment decisions, cancellations, deletes, role changes and price changes. Use the same transaction as the change, and add your action to `AUDIT_ACTIONS` in `shared/src/audit.ts`. Entries can never be edited or deleted, not even in the database, so keep passwords, tokens and links out of them.
+
+## Dashboard and reports
+
+A booking counts on the day it was made, in Sri Lanka time. Which bookings count, and which ones bring in money, is only written in `backend/src/modules/platform/booking-totals.ts`. Use it too when you show totals of bookings, so all pages show the same numbers. `createReportPdf` shows how to make a PDF with `pdfkit`, and `createReportExcel` how to make an Excel file.
 
 ## Contributing
 

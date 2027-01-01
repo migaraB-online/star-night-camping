@@ -58,8 +58,14 @@ export function createApp({ env, logger, db, sendEmail, files, checkDatabase }: 
   );
   app.use(helmet());
   app.use(cors({ origin: env.WEB_ORIGINS, credentials: true }));
+  app.use((_req, res, next) => {
+    // Answers can hold personal data, so no browser or server in between may keep a copy.
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use(express.json({ limit: '100kb' }));
 
+  const webUrl = env.WEB_ORIGINS[0] ?? '';
   const api = express.Router();
   api.use('/health', healthRouter(checkDatabase));
   api.use(checkOrigin(env.WEB_ORIGINS), cookieParser(), loadUser(db));
@@ -68,12 +74,12 @@ export function createApp({ env, logger, db, sendEmail, files, checkDatabase }: 
     platformRouter({
       db,
       sendEmail,
-      webUrl: env.WEB_ORIGINS[0] ?? '',
+      webUrl,
       secureCookies: env.NODE_ENV === 'production',
     }),
-    equipmentRouter({ files }),
-    experiencesRouter,
-    bookingRouter,
+    equipmentRouter({ db, files }),
+    experiencesRouter({ db }),
+    bookingRouter({ db, sendEmail, webUrl }),
   );
   app.use(API_PREFIX, api);
 

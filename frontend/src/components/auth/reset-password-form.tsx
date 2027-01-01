@@ -3,16 +3,19 @@
 import { okSchema, resetPasswordSchema } from '@star-night/shared';
 import { useMutation } from '@tanstack/react-query';
 import { AuthPage, TextLink } from '@/components/auth/auth-page';
-import { newPasswordField } from '@/components/auth/fields';
+import { useAuthFields } from '@/components/auth/fields';
 import { SimpleForm } from '@/components/form/simple-form';
 import { api } from '@/lib/api';
+import { useText } from '@/lib/language';
 import { linkToken } from '@/lib/link-token';
 import { useSetSession } from '@/lib/session';
+import { accountTexts } from '@/texts/account';
 
 const passwordOnly = resetPasswordSchema.pick({ password: true });
-const fields = [{ ...newPasswordField, label: 'New password' }];
 
 export function ResetPasswordForm() {
+  const t = useText(accountTexts);
+  const { newPasswordField } = useAuthFields();
   const setSession = useSetSession();
   const reset = useMutation({
     mutationFn: ({ password }: { password: string }) =>
@@ -26,27 +29,29 @@ export function ResetPasswordForm() {
 
   if (reset.isSuccess) {
     return (
-      <AuthPage title="Password changed">
+      <AuthPage title={t('passwordChanged')}>
         <p role="status" className="text-muted-foreground">
-          You are signed out on all devices. <TextLink href="/sign-in">Sign in</TextLink> with your
-          new password.
+          {t('passwordChangedText')}
+        </p>
+        <p className="mt-6 text-sm">
+          <TextLink href="/sign-in">{t('signIn')}</TextLink>
         </p>
       </AuthPage>
     );
   }
 
   return (
-    <AuthPage title="Choose a new password">
+    <AuthPage title={t('choosePassword')}>
       <SimpleForm
         schema={passwordOnly}
-        fields={fields}
-        submitLabel="Save the password"
+        fields={[{ ...newPasswordField, label: t('newPassword') }]}
+        submitLabel={t('savePassword')}
         busy={reset.isPending}
         error={reset.error?.message}
         onSubmit={(values) => reset.mutate(values)}
       />
       <p className="mt-6 text-sm">
-        <TextLink href="/forgot-password">Send me a new link</TextLink>
+        <TextLink href="/forgot-password">{t('newLink')}</TextLink>
       </p>
     </AuthPage>
   );

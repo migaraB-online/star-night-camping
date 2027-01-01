@@ -89,6 +89,15 @@ model Settings {
   bookings       Booking[]
 }
 
+/// The monthly report emails that went out, so each month is sent only once.
+model SentReport {
+  year      Int
+  month     Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([year, month])
+}
+
 /// Emails waiting to be sent. Add one with queueEmail. A sent email is deleted.
 model QueuedEmail {
   id        String    @id @default(uuid(7)) @db.Uuid
@@ -331,6 +340,7 @@ model Booking {
   lines         BookingLine[]
   events        BookingEvent[]
   payments      Payment[]
+  links         BookingLink[]
 
   @@index([userId])
   @@index([customerEmail])
@@ -392,4 +402,35 @@ model Payment {
 
   @@index([bookingId])
   @@index([status, createdAt])
+}
+
+/// A code sent to someone who books without an account. Rows are deleted after a day.
+model GuestCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  email     String
+  codeHash  String
+  /// How often a code was typed in
+  tries     Int       @default(0)
+  /// Set when the code was right. The website sends the proof with the booking.
+  proofHash String?   @unique
+  /// Of the code, and later of the proof
+  expiresAt DateTime  @db.Timestamptz(3)
+  /// When a booking was made with it
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([email, createdAt])
+  @@index([createdAt])
+}
+
+/// A private link to one booking, for someone without an account. Only its hash is stored.
+model BookingLink {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  bookingId String   @db.Uuid
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([bookingId])
 }
