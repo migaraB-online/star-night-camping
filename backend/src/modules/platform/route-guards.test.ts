@@ -4,6 +4,7 @@ import type { RequestHandler } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp, db } from '../../../test/app.js';
+import { backgroundDone } from '../../lib/background.js';
 
 // Notes on the answer that the access table was asked, so a forgotten check is found below.
 vi.mock('./access.js', async (original) => {
@@ -59,7 +60,11 @@ beforeAll(async () => {
   customer = await register('CUSTOMER');
   staff = await register('STAFF');
 });
-afterAll(() => db.$disconnect());
+afterAll(async () => {
+  // Signing up sends an email in the background.
+  await backgroundDone();
+  await db.$disconnect();
+});
 
 it('finds the routes', () => {
   expect(adminRoutes).toContainEqual({ method: 'get', path: '/admin/customers' });
