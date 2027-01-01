@@ -18,3 +18,12 @@ export const formatDate = (iso: string, language: Language = 'en') =>
 /** The same with the time: 22 Dec 2026, 14:05, or 2026-12-22 14:05 in Sinhala */
 export const formatDateTime = (iso: string, language: Language = 'en') =>
   byLanguage[language].dateTime.format(new Date(iso));
+
+const yearAndMonth = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'numeric', timeZone });
+
+/** The year and month it is now in Sri Lanka. Months start at 1. */
+export function thisMonth(): { year: number; month: number } {
+  const parts = yearAndMonth.formatToParts(new Date());
+  const read = (type: 'year' | 'month') => Number(parts.find((part) => part.type === type)?.value);
+  return { year: read('year'), month: read('month') };
+}
