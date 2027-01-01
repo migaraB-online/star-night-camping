@@ -115,7 +115,11 @@ function DetailsForm({ details, onSent }: DetailsFormProps) {
         submitLabel={t('sendCode')}
         busy={send.isPending}
         error={send.error?.message}
-        onSubmit={(values) => send.mutate(values, { onSuccess: () => onSent(values) })}
+        onSubmit={(values) => {
+          // The code they have still works when only the name or phone is different.
+          if (values.email === details?.email) onSent(values);
+          else send.mutate(values, { onSuccess: () => onSent(values) });
+        }}
       />
     </div>
   );
@@ -137,7 +141,7 @@ export function EmailCode({ details, onConfirmed, onBack }: EmailCodeProps) {
     onSuccess: ({ proof }) => onConfirmed(proof),
   });
   // A code works once, so the button stays off after the right one.
-  const busy = check.isPending || check.isSuccess;
+  const busy = check.isPending || check.isSuccess || again.isPending;
 
   return (
     <div className="max-w-sm">
@@ -166,7 +170,7 @@ export function EmailCode({ details, onConfirmed, onBack }: EmailCodeProps) {
         <div className="flex flex-wrap gap-3">
           <Button
             variant="outline"
-            disabled={busy || again.isPending}
+            disabled={busy}
             onClick={() => {
               check.reset();
               again.mutate(details);
