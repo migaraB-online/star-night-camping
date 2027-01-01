@@ -83,6 +83,13 @@ describe('request log', () => {
   });
 });
 
+it('does not let anyone keep a copy of an answer', async () => {
+  const session = await request(buildApp()).get('/api/v1/me').expect(200);
+  expect(session.headers['cache-control']).toBe('no-store');
+  const missing = await request(buildApp()).get('/api/v1/nope').expect(404);
+  expect(missing.headers['cache-control']).toBe('no-store');
+});
+
 describe('cors', () => {
   it('only allows the configured websites', async () => {
     const allowed = await request(buildApp()).get('/api/v1/health').set('Origin', origin);
