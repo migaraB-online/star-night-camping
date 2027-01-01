@@ -5,6 +5,8 @@ import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { useMessage, useText } from '@/lib/language';
+import { accountTexts } from '@/texts/account';
 
 export interface FormField {
   name: string;
@@ -35,6 +37,8 @@ export function SimpleForm<T extends z.ZodType>({
   error,
   onSubmit,
 }: SimpleFormProps<T>) {
+  const t = useText(accountTexts);
+  const translate = useMessage();
   const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -75,7 +79,7 @@ export function SimpleForm<T extends z.ZodType>({
               {invalid ? (
                 <FieldError
                   id={`${name}-error`}
-                  errors={errors[name]?.map((message) => ({ message }))}
+                  errors={errors[name]?.map((message) => ({ message: translate(message) }))}
                 />
               ) : (
                 hint && <FieldDescription id={`${name}-hint`}>{hint}</FieldDescription>
@@ -83,9 +87,9 @@ export function SimpleForm<T extends z.ZodType>({
             </Field>
           );
         })}
-        {error && <FieldError>{error}</FieldError>}
+        {error && <FieldError>{translate(error)}</FieldError>}
         <Button type="submit" size="lg" disabled={busy}>
-          {busy ? 'Please wait' : submitLabel}
+          {busy ? t('wait') : submitLabel}
         </Button>
       </FieldGroup>
     </form>
