@@ -90,6 +90,7 @@ describe('request limit', () => {
     await request(app).get('/api/v1/me').expect(200);
     const res = await request(app).get('/api/v1/me').expect(429);
     expect(res.body.error.code).toBe('RATE_LIMITED');
+    await request(app).get('/api/v1/health/ready').expect(429);
     await request(app).get('/api/v1/health').expect(200);
   });
 

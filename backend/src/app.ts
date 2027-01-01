@@ -73,9 +73,12 @@ export function createApp({
 
   const webUrl = env.WEB_ORIGINS[0] ?? '';
   const api = express.Router();
+  const limit = perAddress(requestLimit);
+  // This one reads the database, so it counts. The plain health check never does.
+  api.use('/health/ready', limit);
   api.use('/health', healthRouter(checkDatabase));
   // Before the first look at the database, so a flood of requests costs us little.
-  api.use(perAddress(requestLimit));
+  api.use(limit);
   api.use(checkOrigin(env.WEB_ORIGINS), cookieParser(), loadUser(db));
   api.use('/admin', staffOnly);
   api.use(
