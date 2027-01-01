@@ -65,6 +65,7 @@ export function createApp({ env, logger, db, sendEmail, files, checkDatabase }: 
   });
   app.use(express.json({ limit: '100kb' }));
 
+  const webUrl = env.WEB_ORIGINS[0] ?? '';
   const api = express.Router();
   api.use('/health', healthRouter(checkDatabase));
   api.use(checkOrigin(env.WEB_ORIGINS), cookieParser(), loadUser(db));
@@ -73,12 +74,12 @@ export function createApp({ env, logger, db, sendEmail, files, checkDatabase }: 
     platformRouter({
       db,
       sendEmail,
-      webUrl: env.WEB_ORIGINS[0] ?? '',
+      webUrl,
       secureCookies: env.NODE_ENV === 'production',
     }),
-    equipmentRouter({ files }),
+    equipmentRouter({ db, files }),
     experiencesRouter,
-    bookingRouter,
+    bookingRouter({ db, sendEmail, webUrl }),
   );
   app.use(API_PREFIX, api);
 

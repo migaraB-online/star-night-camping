@@ -8,10 +8,10 @@ import {
   verifyEmailSchema,
 } from '@star-night/shared';
 import { type Response, Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { AppError } from '../../../lib/app-error.js';
 import { inBackground } from '../../../lib/background.js';
 import { parseRequest } from '../../../lib/parse-request.js';
+import { perAddress } from '../../../middleware/rate-limit.js';
 import { currentUser } from '../access.js';
 import { register, signIn } from './auth.service.js';
 import { REFRESH_COOKIE, sessionCookies } from './cookies.js';
@@ -27,17 +27,6 @@ import { endSession, refreshSession, type SignedIn } from './sessions.js';
 export interface AuthOptions extends EmailLinkOptions {
   secureCookies: boolean;
 }
-
-/** High limits: many customers can share one address on a mobile network. */
-const perAddress = (limit: number) =>
-  rateLimit({
-    windowMs: 15 * 60_000,
-    limit,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    handler: (_req, _res, next) =>
-      next(new AppError('RATE_LIMITED', 'Too many attempts. Please try again in 15 minutes.')),
-  });
 
 export function authRouter({ secureCookies, ...options }: AuthOptions) {
   const { db } = options;
