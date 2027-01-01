@@ -7,6 +7,7 @@ import { createLogger } from './lib/logger.js';
 import { createMailer, withRetries } from './lib/mailer.js';
 import { createPrisma } from './lib/prisma.js';
 import { createFileStorage } from './modules/equipment/uploads/file-storage.js';
+import { startCleanUp } from './modules/platform/auth/clean-up.js';
 import { startMonthlyReports } from './modules/platform/reports/monthly-email.js';
 
 const env = loadEnv();
@@ -32,6 +33,7 @@ const app = createApp({
 });
 
 let stopEmails = async () => {};
+let stopCleanUp = async () => {};
 let stopReports = async () => {};
 const server = app.listen(env.PORT, (error) => {
   if (error) {
@@ -39,6 +41,7 @@ const server = app.listen(env.PORT, (error) => {
     process.exit(1);
   }
   stopEmails = startEmailQueue({ db: prisma, sendEmail, logger });
+  stopCleanUp = startCleanUp({ db: prisma, logger });
   stopReports = startMonthlyReports({ db: prisma, webUrl: env.WEB_ORIGINS[0] ?? '', logger });
   logger.info(`API listening on http://localhost:${env.PORT}`);
 });
@@ -50,7 +53,7 @@ const shutdown = (signal: string) => {
   stopping = true;
   logger.info(`${signal} received, shutting down`);
   setTimeout(() => process.exit(1), 10_000).unref();
-  const jobsStopped = Promise.all([stopEmails(), stopReports()]);
+  const jobsStopped = Promise.all([stopEmails(), stopCleanUp(), stopReports()]);
   server.close(async () => {
     await Promise.all([jobsStopped, backgroundDone()]);
     await prisma.$disconnect();
