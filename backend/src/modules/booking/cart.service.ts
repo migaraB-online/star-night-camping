@@ -36,30 +36,44 @@ async function findQuote(db: Transaction, item: BookableRequest): Promise<Quote 
   }
 }
 
-async function checkItem(
-  db: Transaction,
-  items: BookableRequest[],
-  item: BookableRequest,
-): Promise<CheckedItem> {
+/** Looks at one item as if it were alone in the cart. */
+async function checkItem(db: Transaction, item: BookableRequest): Promise<CheckedItem> {
   const quote = await findQuote(db, item);
   const { available, remaining } = await providerFor(item.type).checkAvailability(db, item);
   if (typeof quote === 'string') return { problem: quote, remaining, quote: null };
 
-  const needed = neededByCart(items, item);
   const problem = () => {
-    if (item.type === 'EXTRA' && items.every(({ type }) => type === 'EXTRA')) {
-      return 'An extra is only sold together with another item';
-    }
     if (remaining === 0 || (!available && item.qty <= remaining)) {
       return item.type === 'EQUIPMENT_SALE'
         ? 'This is sold out'
         : 'This is not available on these dates any more';
     }
-    if (item.qty > remaining) return `Only ${remaining} left`;
-    if (needed > remaining) return `Only ${remaining} left, but your cart has ${needed}`;
-    return null;
+    return item.qty > remaining ? `Only ${remaining} left` : null;
   };
   return { problem: problem(), remaining, quote };
+}
+
+type Line = CheckedItem & { item: BookableRequest };
+
+/** Warns when the items are fine alone, but need too many of the same thing together. */
+function checkTogether(lines: Line[]): Line[] {
+  // An item that cannot be booked anyway takes nothing away from the others.
+  const items = lines.filter(({ problem }) => problem === null).map(({ item }) => item);
+  return lines.map((line) => {
+    if (line.problem !== null) return line;
+    const needed = neededByCart(items, line.item);
+    if (needed <= line.remaining) return line;
+    return { ...line, problem: `Only ${line.remaining} left, but your cart has ${needed}` };
+  });
+}
+
+/** An extra needs at least one other item that can be booked. */
+function checkExtras(lines: Line[]): Line[] {
+  if (lines.some(({ item, problem }) => item.type !== 'EXTRA' && problem === null)) return lines;
+  const problem = 'An extra is only sold together with another item';
+  return lines.map((line) =>
+    line.item.type === 'EXTRA' && line.problem === null ? { ...line, problem } : line,
+  );
 }
 
 /**
@@ -67,12 +81,16 @@ async function checkItem(
  * can still be faster, so placing the booking checks everything again under a lock.
  */
 export async function checkCart(db: Transaction, { items }: Cart): Promise<CheckedCart> {
-  const checked: CheckedItem[] = [];
+  const alone: Line[] = [];
   // One after the other, so a big cart does not take all the database connections.
-  for (const item of items) checked.push(await checkItem(db, items, item));
+  for (const item of items) alone.push({ item, ...(await checkItem(db, item)) });
+  const checked = checkExtras(checkTogether(alone));
   const total = checked.reduce(
     (sum, { problem, quote }) => sum + (problem === null && quote ? quote.total : 0),
     0,
   );
-  return { items: checked, total };
+  return {
+    items: checked.map(({ problem, remaining, quote }) => ({ problem, remaining, quote })),
+    total,
+  };
 }

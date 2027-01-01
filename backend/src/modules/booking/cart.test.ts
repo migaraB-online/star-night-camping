@@ -155,6 +155,36 @@ describe('POST /cart/check', () => {
     expect(await problems(extra(), rent())).toEqual([null, null]);
   });
 
+  it('does not count an item that cannot be booked against the others', async () => {
+    const rentOnly = await db.equipmentItem.create({
+      data: {
+        name: 'Big tent',
+        description: 'Only for rent',
+        condition: 'Good',
+        rentPricePerDay: 2500,
+        stockQty: 3,
+        category: { connect: { name: 'Tents' } },
+      },
+    });
+    const sale = { ...buy(2), id: rentOnly.id };
+    const rental = { ...rent(2), id: rentOnly.id };
+    expect(await problems(sale, rental)).toEqual(['This item is not available', null]);
+    expect(await problems(rent(4), rent(1))).toEqual(['Only 3 left', null]);
+  });
+
+  it('needs another item that can be booked before it sells an extra', async () => {
+    const warning = 'An extra is only sold together with another item';
+    const gone = { ...rent(), id: randomUUID() };
+    const cart = await check(extra(), gone, rent(4));
+    expect(cart.items[0]?.problem).toBe(warning);
+    expect(cart.total).toBe(0);
+    expect(await problems(extra(), gone, rent())).toEqual([
+      null,
+      'This item is not available',
+      null,
+    ]);
+  });
+
   it('explains what is wrong with one item, and still checks the others', async () => {
     const gone = { ...rent(), id: randomUUID() };
     const past = rent(1, { start: '2020-02-10T03:00:00.000Z', end: '2020-02-11T14:00:00.000Z' });
