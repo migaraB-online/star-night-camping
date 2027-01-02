@@ -18,7 +18,7 @@ export async function deleteOldSignInData(db: Database, now = new Date()): Promi
   await db.emailToken.deleteMany({ where: { expiresAt: { lt: ago(DAY) } } });
   await db.signInAttempt.deleteMany({ where: { lastAt: { lt: ago(DAY) } } });
   await db.queuedEmail.deleteMany({
-    where: { nextTryAt: null, createdAt: { lt: ago(KEEP_FAILED_EMAILS) } },
+    where: { nextTryAt: null, lastTryAt: { lt: ago(KEEP_FAILED_EMAILS) } },
   });
 }
 

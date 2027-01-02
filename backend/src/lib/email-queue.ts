@@ -45,6 +45,7 @@ async function takeNext(db: Database): Promise<QueuedEmail | undefined> {
   const [email] = await db.$queryRaw<QueuedEmail[]>`
     UPDATE "QueuedEmail"
     SET "tries" = "tries" + 1,
+        "lastTryAt" = now(),
         "nextTryAt" = now() + (ARRAY[${Prisma.join(RETRY_AFTER)}]::int[])["tries" + 1] * interval '1 minute'
     WHERE "id" = (
       SELECT "id" FROM "QueuedEmail" WHERE "nextTryAt" <= now()
