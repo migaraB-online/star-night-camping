@@ -87,12 +87,12 @@ describe('old sign-in data', () => {
   });
 
   it('deletes only emails we gave up on 90 days ago', async () => {
-    const email = { to: 'nimal@example.com', text: 'Hello' };
+    const old = { to: 'nimal@example.com', text: 'Hello', createdAt: daysFromNow(-120) };
     await db.queuedEmail.createMany({
       data: [
-        { ...email, subject: 'gave up long ago', nextTryAt: null, createdAt: daysFromNow(-91) },
-        { ...email, subject: 'gave up', nextTryAt: null, createdAt: daysFromNow(-2) },
-        { ...email, subject: 'waiting', createdAt: daysFromNow(-91) },
+        { ...old, subject: 'gave up long ago', nextTryAt: null, lastTryAt: daysFromNow(-91) },
+        { ...old, subject: 'gave up', nextTryAt: null, lastTryAt: daysFromNow(-2) },
+        { ...old, subject: 'waiting', lastTryAt: daysFromNow(-91) },
       ],
     });
     await deleteOldSignInData(db);

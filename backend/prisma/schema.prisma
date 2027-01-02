@@ -108,6 +108,7 @@ model QueuedEmail {
   tries     Int       @default(0)
   /// Empty when we gave up. lastError says why.
   nextTryAt DateTime? @default(now()) @db.Timestamptz(3)
+  lastTryAt DateTime? @db.Timestamptz(3)
   lastError String?
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
 

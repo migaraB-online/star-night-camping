@@ -92,7 +92,11 @@ describe('a failed email', () => {
     expect(waits).toEqual([1, 5, 15, 60, 180, 360, 720, NaN, NaN]);
     expect(waits.slice(0, 7).reduce((a, b) => a + b)).toBeLessThan(24 * 60);
     expect(sent).toHaveLength(8);
-    expect(await saved()).toMatchObject({ tries: 8, nextTryAt: null });
+    expect(await saved()).toMatchObject({
+      tries: 8,
+      nextTryAt: null,
+      lastTryAt: expect.any(Date) as Date,
+    });
   });
 
   it('is not repeated when it can never work, and does not block the next one', async () => {
