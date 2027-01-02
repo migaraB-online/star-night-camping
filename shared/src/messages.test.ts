@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkGuestCodeSchema,
   forgotPasswordSchema,
   phoneSchema,
   registerSchema,
+  sendBookingLinkSchema,
   signInSchema,
   translateMessage,
 } from './index.js';
@@ -24,6 +26,15 @@ describe('messages', () => {
     expect(translateMessage('constructor', 'si')).toBe('constructor');
   });
 
+  it.each([
+    'We already sent a few codes. Please check your spam folder, or try again in 15 minutes.',
+    'This code is not correct. Please check the email.',
+    'This code does not work any more. Please ask for a new one.',
+    'Please confirm your email again with a new code.',
+  ])('have Sinhala for the email code: %s', (message) => {
+    expect(translateMessage(message, 'si')).toMatch(/[\u0D80-\u0DFF]/);
+  });
+
   it('have Sinhala for everything the customer forms can say', () => {
     const long = 'a'.repeat(200);
     const results = [
@@ -32,6 +43,8 @@ describe('messages', () => {
       signInSchema.safeParse({ email: '', password: '' }),
       forgotPasswordSchema.safeParse({ email: 'x' }),
       phoneSchema.safeParse('12'),
+      checkGuestCodeSchema.safeParse({ email: 'a@example.com', code: '12' }),
+      sendBookingLinkSchema.safeParse({ reference: '', email: 'a@example.com' }),
     ];
     const messages = results.flatMap(({ error }) => error?.issues.map((i) => i.message) ?? []);
     expect(messages.length).toBeGreaterThan(10);
