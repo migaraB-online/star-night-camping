@@ -25,7 +25,7 @@ export function MobileMenu() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="-mr-2.5 lg:hidden">
+        <Button variant="ghost" size="icon" className="-mr-2.5 min-[72rem]:hidden">
           <MenuIcon className="size-6" />
           <span className="sr-only">{t('menu')}</span>
         </Button>
