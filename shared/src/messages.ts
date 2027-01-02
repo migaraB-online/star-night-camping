@@ -17,6 +17,8 @@ const SINHALA = new Map(
     'Add a letter': 'අකුරක් එක් කරන්න',
     'Add a number': 'ඉලක්කමක් එක් කරන්න',
     'Add a symbol, such as ! or ?': '! හෝ ? වැනි සංකේතයක් එක් කරන්න',
+    'Enter the 6 numbers from the email': 'ඊමේල් පණිවිඩයේ ඇති ඉලක්කම් 6 ඇතුළත් කරන්න',
+    'Enter your booking number': 'ඔබේ වෙන් කිරීමේ අංකය ඇතුළත් කරන්න',
 
     // Answers of the API
     'Something went wrong. Please try again.': 'යම් දෝෂයක් සිදු විය. නැවත උත්සාහ කරන්න.',
@@ -35,6 +37,14 @@ const SINHALA = new Map(
       'මෙම සබැඳිය කල් ඉකුත් වී ඇත, නැතහොත් දැනටමත් භාවිත කර ඇත. නව සබැඳියක් ඉල්ලන්න.',
     'We already sent a few emails. Please check your spam folder, or try again in {0} minutes.':
       'අපි දැනටමත් ඊමේල් කිහිපයක් එව්වා. ඔබේ ස්පෑම් ෆෝල්ඩරය බලන්න, නැතහොත් මිනිත්තු {0}කින් නැවත උත්සාහ කරන්න.',
+    'We already sent a few codes. Please check your spam folder, or try again in {0} minutes.':
+      'අපි දැනටමත් කේත කිහිපයක් එව්වා. ඔබේ ස්පෑම් ෆෝල්ඩරය බලන්න, නැතහොත් මිනිත්තු {0}කින් නැවත උත්සාහ කරන්න.',
+    'This code is not correct. Please check the email.':
+      'මෙම කේතය නිවැරදි නැත. කරුණාකර ඊමේල් පණිවිඩය බලන්න.',
+    'This code does not work any more. Please ask for a new one.':
+      'මෙම කේතය තවදුරටත් ක්‍රියා නොකරයි. කරුණාකර නව කේතයක් ඉල්ලන්න.',
+    'Please confirm your email again with a new code.':
+      'කරුණාකර නව කේතයකින් ඔබේ ඊමේල් ලිපිනය නැවත තහවුරු කරන්න.',
     'The email could not be sent. Please try again later.':
       'ඊමේල් පණිවිඩය යැවීමට නොහැකි විය. පසුව නැවත උත්සාහ කරන්න.',
   }),
